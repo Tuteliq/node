@@ -1226,7 +1226,7 @@ export class Tuteliq {
                 situation: input.situation,
                 child_age: input.childAge,
                 severity: input.severity,
-                ...(input.country !== undefined && { country: input.country }),
+                ...(input.country !== undefined && { country: input.country.toUpperCase() }),
                 ...(input.external_id && { external_id: input.external_id }),
                 ...(input.customer_id && { customer_id: input.customer_id }),
                 ...(input.metadata && { metadata: input.metadata }),

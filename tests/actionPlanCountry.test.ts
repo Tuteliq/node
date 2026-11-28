@@ -35,6 +35,12 @@ describe('getActionPlan country and general guidance', () => {
         expect(sentBody(spy).country).toBe('SE');
     });
 
+    it('uppercases country before sending', async () => {
+        const spy = vi.spyOn(global, 'fetch').mockResolvedValueOnce(mockFetchResponse(PLAN));
+        await client.getActionPlan({ situation: 'Someone is spreading rumours', country: 'se' });
+        expect(sentBody(spy).country).toBe('SE');
+    });
+
     it('omits country when it is not set, so the account country applies', async () => {
         const spy = vi.spyOn(global, 'fetch').mockResolvedValueOnce(mockFetchResponse(PLAN));
         await client.getActionPlan({ situation: 'Someone is spreading rumours' });
