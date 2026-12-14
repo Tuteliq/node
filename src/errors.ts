@@ -10,6 +10,16 @@ export interface ErrorMeta {
     links?: Record<string, string>;
     /** Server-assigned request ID for support/tracing */
     requestId?: string;
+    /** Whether the same request may succeed if retried (server errors and rate limits). */
+    retryable?: boolean;
+    /** How long to wait before retrying, in milliseconds. Present only when `retryable`. */
+    retryAfterMs?: number;
+    /** Page showing the API's current status. */
+    statusUrl?: string;
+    /** Page explaining the error codes. */
+    documentationUrl?: string;
+    /** Components reported as degraded when the error happened. */
+    degradedComponents?: string[];
 }
 
 /**
@@ -24,6 +34,16 @@ export class TuteliqError extends Error {
     public readonly links?: Record<string, string>;
     /** Server-assigned request ID for support/tracing */
     public readonly requestId?: string;
+    /** Whether the same request may succeed if retried */
+    public readonly retryable?: boolean;
+    /** How long to wait before retrying, in milliseconds */
+    public readonly retryAfterMs?: number;
+    /** Page showing the API's current status */
+    public readonly statusUrl?: string;
+    /** Page explaining the error codes */
+    public readonly documentationUrl?: string;
+    /** Components reported as degraded when the error happened */
+    public readonly degradedComponents?: string[];
 
     constructor(
         message: string,
@@ -37,6 +57,11 @@ export class TuteliqError extends Error {
         this.suggestion = meta?.suggestion;
         this.links = meta?.links;
         this.requestId = meta?.requestId;
+        this.retryable = meta?.retryable;
+        this.retryAfterMs = meta?.retryAfterMs;
+        this.statusUrl = meta?.statusUrl;
+        this.documentationUrl = meta?.documentationUrl;
+        this.degradedComponents = meta?.degradedComponents;
         Object.setPrototypeOf(this, TuteliqError.prototype);
     }
 }

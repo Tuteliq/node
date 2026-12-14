@@ -2,6 +2,7 @@ import type { ContextInput } from './safety.js';
 
 // Re-export all types
 export * from './safety.js';
+export * from './extraction.js';
 export * from './analysis.js';
 export * from './guidance.js';
 export * from './reports.js';
@@ -74,6 +75,12 @@ export interface ApiError {
         details?: unknown;
         suggestion?: string;
         links?: Record<string, string>;
+        request_id?: string;
+        retryable?: boolean;
+        retry_after_ms?: number;
+        status_url?: string;
+        documentation_url?: string;
+        degraded_components?: string[];
     };
 }
 

@@ -101,6 +101,9 @@ import {
     NicknameResult,
     DeclaredRecipient,
     TextDetectionRequestFields,
+    ConversationGrouping,
+    SupportiveOutreachOption,
+    ExtractionRequestFields,
     Audience,
     // Video types
     AnalyzeVideoInput,
@@ -187,6 +190,7 @@ import {
     QuotaExceededError,
     TierAccessError,
     VerificationLimitError,
+    type ErrorMeta,
 } from './errors.js';
 
 import { withRetry } from './utils/retry.js';
@@ -484,6 +488,27 @@ export class Tuteliq {
         };
     }
 
+    /** `conversation_id`, sent only when set. */
+    private static conversationField(input: ConversationGrouping): Record<string, unknown> {
+        return input.conversation_id ? { conversation_id: input.conversation_id } : {};
+    }
+
+    /** The same, as a form field on the multipart routes. */
+    private static appendConversationId(formData: FormData, input: ConversationGrouping): void {
+        if (input.conversation_id) formData.append('conversation_id', input.conversation_id);
+    }
+
+    /**
+     * The opt-in `options` of the routes that offer them: `supportive_outreach`
+     * only when true, `extract` only when it lists something.
+     */
+    private static optInOptions(input: Partial<SupportiveOutreachOption & ExtractionRequestFields>): Record<string, unknown> {
+        return {
+            ...(input.supportiveOutreach === true && { supportive_outreach: true }),
+            ...(input.extract && input.extract.length > 0 && { extract: input.extract }),
+        };
+    }
+
     private static textDetectionFields(input: TextDetectionRequestFields): Record<string, unknown> {
         return {
             ...(input.attestation !== undefined && { attestation: input.attestation }),
@@ -508,9 +533,11 @@ export class Tuteliq {
         if (input.supportThreshold) options.support_threshold = input.supportThreshold;
         if (input.includeEvidence !== undefined) options.include_evidence = input.includeEvidence;
         if (input.verdictOnly) options.verdict_only = true;
+        Object.assign(options, Tuteliq.optInOptions(input));
 
         return {
             text: input.content,
+            ...(input.media && { media: input.media }),
             context: this.normalizeContext(input.context),
             ...(input.includeEvidence !== undefined && { include_evidence: input.includeEvidence }),
             // Every unified detection endpoint accepts these (see the shared
@@ -523,6 +550,7 @@ export class Tuteliq {
             ...(input.customer_id && { customer_id: input.customer_id }),
             ...(input.metadata && { metadata: input.metadata }),
             ...Tuteliq.incidentFields(input),
+            ...Tuteliq.conversationField(input),
             ...(Object.keys(options).length > 0 && { options }),
         };
     }
@@ -674,45 +702,60 @@ export class Tuteliq {
     /**
      * Handle error responses from the API
      */
+    /** The documented error fields, renamed to camelCase. Each is undefined when an older API leaves it out. */
+    private static errorMeta(body: ApiError): ErrorMeta {
+        const error = body.error;
+        return {
+            code: error?.code,
+            suggestion: error?.suggestion,
+            links: error?.links,
+            requestId: error?.request_id,
+            retryable: error?.retryable,
+            retryAfterMs: error?.retry_after_ms,
+            statusUrl: error?.status_url,
+            documentationUrl: error?.documentation_url,
+            degradedComponents: error?.degraded_components,
+        };
+    }
+
+    /** Seconds to wait: the Retry-After header, else `retry_after_ms` rounded up. */
+    private static retryAfterSeconds(headers: Headers, meta: ErrorMeta): number | undefined {
+        const header = headers.get('retry-after');
+        if (header) return parseInt(header, 10);
+        return meta.retryAfterMs !== undefined ? Math.ceil(meta.retryAfterMs / 1000) : undefined;
+    }
+
     private handleErrorResponse(status: number, body: ApiError, headers: Headers): never {
         const message = body.error?.message || 'Unknown error';
-        const code = body.error?.code;
         const details = body.error?.details;
-        const suggestion = body.error?.suggestion;
-        const links = body.error?.links;
-        // request_id is returned by the API on error responses (snake_case)
-        const requestId = (body.error as { request_id?: string } | undefined)?.request_id;
+        const meta = Tuteliq.errorMeta(body);
+        const code = meta.code;
 
         switch (status) {
             case 400:
-                throw new ValidationError(message, details, { code, suggestion, links, requestId });
+                throw new ValidationError(message, details, meta);
             case 401:
-                throw new AuthenticationError(message, { code, suggestion, links, requestId });
+                throw new AuthenticationError(message, meta);
             case 402:
                 if (code === 'VERIFY_11014') {
-                    throw new VerificationLimitError(message, { code, suggestion, links, requestId, details: details as never });
+                    throw new VerificationLimitError(message, { ...meta, details: details as never });
                 }
-                throw new TuteliqError(message, status, details, { code, suggestion, links, requestId });
+                throw new TuteliqError(message, status, details, meta);
             case 403:
-                throw new TierAccessError(message, { code, suggestion, links, requestId, details: details as never });
+                throw new TierAccessError(message, { ...meta, details: details as never });
             case 404:
-                throw new NotFoundError(message, { code, suggestion, links, requestId });
+                throw new NotFoundError(message, meta);
             case 429: {
-                const retryAfter = headers.get('retry-after');
                 if (code === 'RATE_2003' || code === 'QUOTA_EXCEEDED') {
-                    throw new QuotaExceededError(message, { code, suggestion, links, requestId });
+                    throw new QuotaExceededError(message, meta);
                 }
-                throw new RateLimitError(
-                    message,
-                    retryAfter ? parseInt(retryAfter, 10) : undefined,
-                    { code, suggestion, links, requestId }
-                );
+                throw new RateLimitError(message, Tuteliq.retryAfterSeconds(headers, meta), meta);
             }
             default:
                 if (status >= 500) {
-                    throw new ServerError(message, status, { code, suggestion, links, requestId });
+                    throw new ServerError(message, status, meta);
                 }
-                throw new TuteliqError(message, status, details, { code, suggestion, links, requestId });
+                throw new TuteliqError(message, status, details, meta);
         }
     }
 
@@ -863,6 +906,7 @@ export class Tuteliq {
         if (input.verdictOnly) options.verdict_only = true;
         if (input.flagProfanity !== undefined) options.flag_profanity = input.flagProfanity;
         if (input.flagRiskTerms !== undefined) options.flag_risk_terms = input.flagRiskTerms;
+        Object.assign(options, Tuteliq.optInOptions(input));
 
         return this.requestWithRetry<BullyingResult>(
             'POST',
@@ -874,6 +918,7 @@ export class Tuteliq {
                 ...(input.customer_id && { customer_id: input.customer_id }),
                 ...(input.metadata && { metadata: input.metadata }),
                 ...Tuteliq.incidentFields(input),
+                ...Tuteliq.conversationField(input),
                 ...(input.continuationToken && { continuation_token: input.continuationToken }),
                 ...(input.resetConversation && { reset_conversation: true }),
                 ...Tuteliq.textDetectionFields(input),
@@ -915,6 +960,7 @@ export class Tuteliq {
         if (input.supportThreshold) options.support_threshold = input.supportThreshold;
         if (input.verdictOnly) options.verdict_only = true;
         if (input.includeRelationshipFrame) options.include_relationship_frame = true;
+        Object.assign(options, Tuteliq.optInOptions(input));
 
         return this.requestWithRetry<GroomingResult>(
             'POST',
@@ -924,6 +970,8 @@ export class Tuteliq {
                     sender_role: m.role,
                     text: m.content,
                     ...(m.senderAge !== undefined && { sender_age: m.senderAge }),
+                    ...(m.senderId && { sender_id: m.senderId }),
+                    ...(m.media && { media: m.media }),
                 })),
                 context: {
                     child_age: input.childAge,
@@ -934,6 +982,7 @@ export class Tuteliq {
                 ...(input.customer_id && { customer_id: input.customer_id }),
                 ...(input.metadata && { metadata: input.metadata }),
                 ...Tuteliq.incidentFields(input),
+                ...Tuteliq.conversationField(input),
                 ...(input.continuationToken && { continuation_token: input.continuationToken }),
                 ...(input.resetConversation && { reset_conversation: true }),
                 ...Tuteliq.textDetectionFields(input),
@@ -971,6 +1020,7 @@ export class Tuteliq {
         if (input.verdictOnly) options.verdict_only = true;
         if (input.flagProfanity !== undefined) options.flag_profanity = input.flagProfanity;
         if (input.flagRiskTerms !== undefined) options.flag_risk_terms = input.flagRiskTerms;
+        Object.assign(options, Tuteliq.optInOptions(input));
 
         return this.requestWithRetry<UnsafeResult>(
             'POST',
@@ -983,6 +1033,7 @@ export class Tuteliq {
                 ...(input.customer_id && { customer_id: input.customer_id }),
                 ...(input.metadata && { metadata: input.metadata }),
                 ...Tuteliq.incidentFields(input),
+                ...Tuteliq.conversationField(input),
                 ...(input.continuationToken && { continuation_token: input.continuationToken }),
                 ...(input.resetConversation && { reset_conversation: true }),
                 ...Tuteliq.textDetectionFields(input),
@@ -2042,6 +2093,7 @@ export class Tuteliq {
         formData.append('platform', Tuteliq.resolvePlatform(input.platform));
         if (input.childAge != null) formData.append('child_age', String(input.childAge));
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
         if (input.incident_moderation_enabled !== undefined) formData.append('incident_moderation_enabled', String(input.incident_moderation_enabled));
 
         return withRetry(
@@ -2097,6 +2149,7 @@ export class Tuteliq {
         if (input.ageGroup) formData.append('age_group', input.ageGroup);
         formData.append('platform', Tuteliq.resolvePlatform(input.platform));
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
         if (input.incident_moderation_enabled !== undefined) formData.append('incident_moderation_enabled', String(input.incident_moderation_enabled));
         if (input.return_incident_ids) formData.append('return_incident_ids', 'true');
         if (input.flagProfanity !== undefined) formData.append('flag_profanity', String(input.flagProfanity));
@@ -2321,11 +2374,13 @@ export class Tuteliq {
         if (input.supportThreshold) options.support_threshold = input.supportThreshold;
         if (input.flagProfanity !== undefined) options.flag_profanity = input.flagProfanity;
         if (input.flagRiskTerms !== undefined) options.flag_risk_terms = input.flagRiskTerms;
+        Object.assign(options, Tuteliq.optInOptions(input));
 
         return this.requestWithRetry<AnalyseMultiResult>(
             'POST', '/api/v1/analyse/multi',
             {
                 text: input.content,
+                ...(input.media && { media: input.media }),
                 endpoints: input.detections,
                 context: this.normalizeContext(input.context),
                 ...(Object.keys(options).length > 0 && { options }),
@@ -2333,6 +2388,7 @@ export class Tuteliq {
                 ...(input.customer_id && { customer_id: input.customer_id }),
                 ...(input.metadata && { metadata: input.metadata }),
                 ...Tuteliq.incidentFields(input),
+                ...Tuteliq.conversationField(input),
             }
         );
     }
@@ -2384,6 +2440,7 @@ export class Tuteliq {
         if (input.ageGroup) formData.append('age_group', input.ageGroup);
         formData.append('platform', Tuteliq.resolvePlatform(input.platform));
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
         if (input.incident_moderation_enabled !== undefined) formData.append('incident_moderation_enabled', String(input.incident_moderation_enabled));
         if (input.flagProfanity !== undefined) formData.append('flag_profanity', String(input.flagProfanity));
         if (input.flagRiskTerms !== undefined) formData.append('flag_risk_terms', String(input.flagRiskTerms));
@@ -2452,6 +2509,7 @@ export class Tuteliq {
         if (input.supportThreshold) formData.append('support_threshold', input.supportThreshold);
         if (input.splitBySender) formData.append('split_by_sender', 'true');
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
         if (input.incident_moderation_enabled !== undefined) formData.append('incident_moderation_enabled', String(input.incident_moderation_enabled));
 
         return withRetry(
@@ -2731,6 +2789,7 @@ export class Tuteliq {
                 ...(input.customer_id && { customer_id: input.customer_id }),
                 ...(input.metadata && { metadata: input.metadata }),
                 ...Tuteliq.incidentFields(input),
+                ...Tuteliq.conversationField(input),
                 ...(Object.keys(options).length > 0 && { options }),
             }
         );
@@ -2780,6 +2839,7 @@ export class Tuteliq {
         if (input.fileId) formData.append('file_id', input.fileId);
         formData.append('platform', Tuteliq.resolvePlatform(input.platform));
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
 
         return withRetry(
             () => this.multipartRequest<SyntheticImageResult>(
@@ -2833,6 +2893,7 @@ export class Tuteliq {
         if (input.fileId) formData.append('file_id', input.fileId);
         formData.append('platform', Tuteliq.resolvePlatform(input.platform));
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
 
         return withRetry(
             () => this.multipartRequest<SyntheticAudioResult>(
@@ -2888,6 +2949,7 @@ export class Tuteliq {
         if (input.fileId) formData.append('file_id', input.fileId);
         formData.append('platform', Tuteliq.resolvePlatform(input.platform));
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
+        Tuteliq.appendConversationId(formData, input);
 
         return withRetry(
             () => this.multipartRequest<SyntheticVideoResult>(
@@ -3019,6 +3081,7 @@ export class Tuteliq {
                 mode: input.mode,
                 ...(input.document_type && { document_type: input.document_type }),
                 ...(input.chip_policy && { chip_policy: input.chip_policy }),
+                ...(input.document_country && { document_country: input.document_country }),
                 // Checked against undefined: `false` is the value that matters.
                 ...(input.auto_capture !== undefined && { auto_capture: input.auto_capture }),
             }
@@ -3412,6 +3475,7 @@ export class Tuteliq {
         if (input.limit != null) query.limit = String(input.limit);
         if (input.cursor) query.cursor = input.cursor;
         if (input.includeSummary) query.include_summary = 'true';
+        if (input.lane) query.lane = input.lane;
         const qs = new URLSearchParams(query).toString();
         const url = '/api/v1/incidents' + (qs ? `?${qs}` : '');
         return this.requestWithRetry<ListIncidentsResult>('GET', url);

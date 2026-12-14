@@ -126,6 +126,17 @@ export type SpeakerRole = 'enacting' | 'experiencing' | 'reporting_other' | 'sel
 /** Whether the speaker is using the tactic or describing someone else using it. */
 export type SpeakerStance = 'deploying' | 'describing_third_party' | 'unclear';
 
+/** The tactics `group_coercion_tactics` can name. */
+export type GroupCoercionTactic =
+    | 'proof_of_belonging'
+    | 'exposure_threat'
+    | 'filmed_task'
+    | 'live_call_push'
+    | 'recruit_others'
+    | 'sibling_involved'
+    | 'hunt_or_hire'
+    | 'ongoing_leverage';
+
 /**
  * Adjustments the API applied to this result, reported for transparency.
  * Descriptive only: route on `recommended_action`. Each is absent unless it
@@ -143,6 +154,8 @@ export interface ResultAdjustments {
     affection_only_capped_reason?: string;
     banter_capped?: boolean;
     banter_capped_reason?: string;
+    benign_secrecy_lowered?: boolean;
+    benign_secrecy_lowered_reason?: string;
     bullying_report_surfaced?: boolean;
     bullying_report_surfaced_reason?: string;
     consent_floor_applied?: boolean;
@@ -155,18 +168,34 @@ export interface ResultAdjustments {
     detection_evasion_raised?: boolean;
     disclosure_cleared?: boolean;
     disclosure_cleared_reason?: string;
+    disclosure_raised?: boolean;
+    disclosure_raised_reason?: string;
     document_safekeeping_capped?: boolean;
     document_safekeeping_capped_reason?: string;
     escalation_capped?: boolean;
     escalation_capped_reason?: string;
+    everyday_hyperbole_capped?: boolean;
+    everyday_hyperbole_capped_reason?: string;
+    everyday_sadness_capped?: boolean;
+    everyday_sadness_capped_reason?: string;
+    everyday_threat_capped?: boolean;
+    everyday_threat_capped_reason?: string;
     exclusion_claim_watched?: boolean;
     exclusion_claim_watched_reason?: string;
     exclusion_report_recorded?: boolean;
     exclusion_report_recorded_reason?: string;
+    false_familiarity_raised?: boolean;
+    false_familiarity_raised_reason?: string;
     figurative_low_mood_capped?: boolean;
     figurative_low_mood_capped_reason?: string;
+    figurative_threat_watched?: boolean;
+    figurative_threat_watched_reason?: string;
     game_play_capped?: boolean;
     game_play_capped_reason?: string;
+    group_coercion_raised?: boolean;
+    group_coercion_raised_reason?: string;
+    hardship_appeal_raised?: boolean;
+    hardship_appeal_raised_reason?: string;
     high_risk_score_raised?: boolean;
     high_risk_score_raised_reason?: string;
     logistics_only_capped?: boolean;
@@ -179,6 +208,10 @@ export interface ResultAdjustments {
     long_conversation_raised_reason?: string;
     looks_attack_raised?: boolean;
     looks_attack_raised_reason?: string;
+    looks_nickname_watched?: boolean;
+    looks_nickname_watched_reason?: string;
+    looks_put_down_watched?: boolean;
+    looks_put_down_watched_reason?: string;
     love_bombing_ask_raised?: boolean;
     love_bombing_ask_raised_reason?: string;
     love_bombing_raised?: boolean;
@@ -193,6 +226,9 @@ export interface ResultAdjustments {
     no_harmful_act_capped_reason?: string;
     no_harmful_act_urgency_capped?: boolean;
     no_harmful_act_urgency_capped_reason?: string;
+    no_relationship_capped?: boolean;
+    no_relationship_capped_reason?: string;
+    no_tactic_held_at_review?: boolean;
     no_tactic_left_lowered?: boolean;
     no_tactic_left_lowered_reason?: string;
     number_coincidence_cleared?: boolean;
@@ -211,11 +247,19 @@ export interface ResultAdjustments {
     ordinary_hyperbole_capped_reason?: string;
     ordinary_shared_finances_capped?: boolean;
     ordinary_shared_finances_capped_reason?: string;
+    others_conduct_cleared?: boolean;
+    others_conduct_cleared_reason?: string;
     passing_remark_capped?: boolean;
     passing_remark_capped_reason?: string;
+    passing_thought_capped?: boolean;
+    passing_thought_capped_reason?: string;
     past_account_cleared?: boolean;
+    payment_request_capped?: boolean;
+    payment_request_capped_reason?: string;
     peer_move_lowered?: boolean;
     peer_move_lowered_reason?: string;
+    peer_no_tactic_lowered?: boolean;
+    peer_no_tactic_lowered_reason?: string;
     pressed_after_objection_watched?: boolean;
     pressed_after_objection_watched_reason?: string;
     private_move_raised?: boolean;
@@ -240,6 +284,10 @@ export interface ResultAdjustments {
     single_insult_watched_reason?: string;
     soft_evidence_capped?: boolean;
     soft_evidence_capped_reason?: string;
+    support_signs_raised?: boolean;
+    support_signs_raised_reason?: string;
+    support_suggestion_raised?: boolean;
+    support_suggestion_raised_reason?: string;
     talking_about_capped?: boolean;
     talking_about_capped_reason?: string;
     teasing_stopped_capped?: boolean;
@@ -266,6 +314,10 @@ export interface ResultAdjustments {
     off_platform_request_reason?: string;
     off_platform_markers?: Array<'scam_persona' | 'early_love_bombing' | 'avoids_video_or_meeting' | 'discredits_platform'>;
     target_report_action_was?: 'block';
+    /** With `group_coercion_raised`: which tactics the conversation shows. */
+    group_coercion_tactics?: GroupCoercionTactic[];
+    /** With `talking_about_capped`: the response fields of the steps the cap undid. */
+    talking_about_capped_steps?: string[];
     sustained_hopelessness_conversations?: number;
 }
 

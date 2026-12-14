@@ -218,4 +218,17 @@ describe('voice stream', () => {
 
         expect(onFrameAnalysis).toHaveBeenCalledWith(event);
     });
+
+    it('delivers alert_incidents events to onAlertIncidents', async () => {
+        const onReady = vi.fn();
+        const onAlertIncidents = vi.fn();
+        session = createVoiceStream('test-api-key', undefined, { onReady, onAlertIncidents });
+        await waitFor(() => onReady.mock.calls.length === 1);
+
+        const event = { type: 'alert_incidents', flush_index: 2, category: 'bullying', incident_ids: ['inc_1'] };
+        connections[0].socket.send(JSON.stringify(event));
+        await waitFor(() => onAlertIncidents.mock.calls.length === 1);
+
+        expect(onAlertIncidents).toHaveBeenCalledWith(event);
+    });
 });

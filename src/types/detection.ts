@@ -1,5 +1,6 @@
 import { TrackingFields } from './index.js';
-import { ContextInput, ConversationTrajectory, RecommendedAction, SupportData, TextDetectionRequestFields } from './safety.js';
+import { ContextInput, ConversationGrouping, ConversationTrajectory, MessageMedia, RecommendedAction, SupportData, SupportiveOutreachOption, TextDetectionRequestFields } from './safety.js';
+import { ExtractionFields, ExtractionRequestFields } from './extraction.js';
 import { ConversationType, DetectionName, LanguageStatus } from '../constants.js';
 import { DeclaredContextFields, ResultAdjustments, SpeakerRole, SpeakerStance, TextDetectionFields } from './detection-fields.js';
 
@@ -17,7 +18,10 @@ export type { DetectionName };
  * detectVulnerabilityExploitation, detectRadicalisation,
  * detectDistressSignals, detectTFGBV
  */
-export interface DetectionInput extends TrackingFields, TextDetectionRequestFields {
+export interface DetectionInput
+    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, SupportiveOutreachOption {
+    /** GIFs or stickers sent with the message. */
+    media?: MessageMedia[];
     /** The content to analyze */
     content: string;
     /** Context for better analysis */
@@ -290,7 +294,10 @@ export interface TFGBVResult extends DetectionResult {
 /**
  * Input for multi-endpoint analysis (POST /api/v1/analyse/multi).
  */
-export interface AnalyseMultiInput extends TrackingFields {
+export interface AnalyseMultiInput
+    extends TrackingFields, ConversationGrouping, SupportiveOutreachOption, ExtractionRequestFields {
+    /** GIFs or stickers sent with the message. */
+    media?: MessageMedia[];
     /** The content to analyze */
     content: string;
     /**
@@ -405,7 +412,7 @@ export interface AnalyseMultiSummary {
 /**
  * Result from multi-endpoint analysis.
  */
-export interface AnalyseMultiResult {
+export interface AnalyseMultiResult extends ExtractionFields {
     /** Individual results per endpoint */
     results: MultiDetectionResult[];
     /** Summary across all endpoints */
