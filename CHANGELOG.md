@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-14
+
 ### Added
 
 - `country` on `getActionPlan`: the family's country as an ISO 3166-1 alpha-2 code (e.g. `'SE'`, sent uppercased), so the plan names that country's helplines and emergency number. Defaults to the account's country; with neither, the plan names the kind of service to contact. A value that is not two letters throws a `ValidationError` before sending. Needs an API version that supports it.
@@ -18,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lane` on `listIncidents`, `merge_incidents_by_external_id` in detection settings, `document_country` on `createVerificationSession`, `failure_codes` on verification results, `undecryptableFields` on the account export, and the voice stream's `alert_incidents` event with `onAlertIncidents` (#86).
 - New result adjustment flags and reasons, including `group_coercion_raised` with `group_coercion_tactics`, `disclosure_raised`, `everyday_threat_capped`, `everyday_hyperbole_capped`, `others_conduct_cleared`, `support_signs_raised` and `talking_about_capped_steps` (#86).
 - Errors expose `retryable`, `retryAfterMs`, `statusUrl`, `documentationUrl` and `degradedComponents`; `RateLimitError.retryAfter` falls back to `retry_after_ms` when there is no `Retry-After` header (#86).
+
+### Changed
+
+- `RecommendedAction` includes `'supportive_outreach'`. The API returns it only to a request that sets `supportiveOutreach`, but TypeScript code with an exhaustive `switch` over `RecommendedAction` must handle the new value to compile (#86).
 
 ## [3.3.0] - 2026-11-24
 
