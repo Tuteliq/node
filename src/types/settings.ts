@@ -37,6 +37,13 @@ export interface DetectionSettings {
      * report `conversation_type_source: 'account_default'`.
      */
     default_conversation_type?: ConversationType;
+    /**
+     * Off unless set. When true, detections that share an `external_id`
+     * while their incident is open are added to that one incident instead of
+     * each opening its own. Turn on only if every `external_id` you send
+     * identifies one message. `conversation_id` on a request takes precedence.
+     */
+    merge_incidents_by_external_id?: boolean;
     /** All endpoints the API supports */
     available_endpoints: string[];
     /** ISO 8601 timestamp of the last settings update */
@@ -61,6 +68,13 @@ export interface UpdateDetectionSettingsInput {
      * own platform configuration, never from end-user input.
      */
     default_conversation_type?: ConversationType;
+    /**
+     * Off unless set. When true, detections that share an `external_id`
+     * while their incident is open are added to that one incident instead of
+     * each opening its own. Turn on only if every `external_id` you send
+     * identifies one message. `conversation_id` on a request takes precedence.
+     */
+    merge_incidents_by_external_id?: boolean;
 }
 
 /** Result of updating detection settings. */

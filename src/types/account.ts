@@ -26,6 +26,11 @@ export interface AccountExportResult {
     incompleteCollections?: string[];
     /** Collections whose completeness could not be confirmed. */
     unverifiedCollections?: string[];
+    /**
+     * Encrypted values that could not be decrypted and are exported as they
+     * are stored, each as `collection.field`. No value is named.
+     */
+    undecryptableFields?: string[];
 }
 
 // =============================================================================

@@ -185,6 +185,36 @@ const result = await tuteliq.detectUnsafe({
 
 > **Note:** `critical` severity always includes support resources regardless of the threshold setting.
 
+#### Conversation Grouping
+
+Pass `conversation_id` (max 255 characters) on any detection that records incidents (text, multi, media, document and synthetic routes) to keep one incident per conversation. While the conversation has an open incident, later detections in it, from any detector, are added to that incident, and you are notified again only when it becomes more serious. A resolved or dismissed incident is never reopened. It takes precedence over the account setting `merge_incidents_by_external_id`.
+
+```typescript
+await tuteliq.detectBullying({ content: message.text, conversation_id: channel.id })
+```
+
+#### Supportive Outreach
+
+Set `supportiveOutreach: true` on `detectBullying`, the fraud and safety-extended detectors or `analyseMulti` to receive `recommended_action: 'supportive_outreach'` instead of `flag_for_review` when someone discloses a harm happening now and asks for help. A person should still respond, with support rather than enforcement; urgent actions are never changed. Without the option nothing changes. List these cases with `listIncidents({ lane: 'support' })`; the default `moderation` lane leaves them out.
+
+```typescript
+const result = await tuteliq.detectCoerciveControl({ content, supportiveOutreach: true })
+if (result.recommended_action === 'supportive_outreach') offerSupport(result)
+```
+
+#### Extraction
+
+`detectBullying`, `detectGrooming`, `detectUnsafe` and `analyseMulti` take `extract` to return structured items beside the verdict: `links`, `encoded_segments`, `contact_handoffs`, `payment_identifiers` and `age_statements`. Only the kinds you ask for are returned. If they cannot be produced, they come back empty with `extraction_incomplete: true`, and the verdict is unaffected.
+
+```typescript
+const result = await tuteliq.detectGrooming({ messages, extract: ['links', 'age_statements'] })
+for (const link of result.links ?? []) console.log(link.url, link.message_index)
+```
+
+#### GIFs and Stickers
+
+Pass `media` with a message so the detectors read the GIFs and stickers sent with it: on the message itself (`DetectionInput`, `analyseMulti`), on earlier turns (`context.priorMessages[].media`) and on grooming messages (`messages[].media`). Each item is `{ type: 'gif' | 'sticker', title?, tags?, emoji? }`, as the provider describes it; the image is never fetched. Grooming messages also take `senderId`, so the detector can tell participants apart.
+
 ---
 
 ### Safety Detection
@@ -657,6 +687,8 @@ const session = tuteliq.voiceStream(
   {
     onTranscription: (e) => console.log('Transcript:', e.text),
     onAlert: (e) => console.log('Alert:', e.category, e.severity),
+    // Sent after an alert, naming the incidents it recorded
+    onAlertIncidents: (e) => console.log('Incidents:', e.flush_index, e.incident_ids),
   }
 )
 
@@ -951,6 +983,7 @@ const tuteliq = new Tuteliq(process.env.TUTELIQ_API_KEY)
 // Age verification
 const session = await tuteliq.createVerificationSession({
   mode: VerificationMode.AGE,
+  document_country: 'SE', // optional: fills in where the document names no country
 })
 
 console.log(session.session_id)         // 'abc123...'
@@ -1017,6 +1050,7 @@ if (session.status === VerificationSessionStatus.COMPLETED && session.result) {
   // Released once, on the first poll after completion
   console.log(session.result.date_of_birth)                // '1992-04-01'
   console.log(session.result.failure_reasons)              // null or string[]
+  console.log(session.result.failure_codes)                // e.g. ['face_mismatch']: stable, branch on these
   console.log(session.result.document?.first_name)         // 'Alex'
   console.log(session.result.document?.last_name)          // 'Example'
   console.log(session.result.document?.document_number)    // 'X0000000'
@@ -1718,6 +1752,8 @@ try {
   }
 }
 ```
+
+Every error also carries the API's documented fields when it sends them: `requestId`, `retryable`, `retryAfterMs`, `statusUrl`, `documentationUrl` and `degradedComponents`. `RateLimitError.retryAfter` is read from the `Retry-After` header, and from `retryAfterMs` when the header is missing.
 
 ---
 

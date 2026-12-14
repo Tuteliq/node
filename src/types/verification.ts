@@ -35,6 +35,12 @@ export interface CreateVerificationSessionInput {
      */
     auto_capture?: boolean;
     /**
+     * The country the document is from, as a two- or three-letter ISO 3166-1
+     * code (`SE` or `SWE`). Fills in only where the document names no country
+     * (most driving licences); a country printed on the document wins.
+     */
+    document_country?: string;
+    /**
      * @deprecated The API does not accept this field and the SDK no longer sends it.
      * Set the redirect URL in the dashboard verification settings instead.
      */
@@ -366,7 +372,12 @@ export interface VerificationResult {
     liveness: LivenessResult;
     /** Reasons for any failures. Free text, not a closed list. Released once. */
     failure_reasons?: string[] | null;
+    /** A stable code for each liveness and face failure among the reasons. Branch on these, not on `failure_reasons`. */
+    failure_codes?: VerificationFailureCode[];
 }
+
+/** Stable codes for liveness and face failures. */
+export type VerificationFailureCode = 'liveness_incomplete' | 'liveness_rejected' | 'face_mismatch' | 'face_unclear';
 
 /** @deprecated Use VerificationResult instead — returned via session flow */
 export interface AgeVerificationResult {

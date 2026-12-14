@@ -86,6 +86,18 @@ export interface VoiceAlertEvent {
     flush_index: number;
 }
 
+/**
+ * The incidents an alert recorded, sent after the alert itself so an alert is
+ * never held back by the write. Matched to its alert by `flush_index` and
+ * `category`. Sent only when at least one incident was recorded.
+ */
+export interface VoiceAlertIncidentsEvent {
+    type: 'alert_incidents';
+    flush_index: number;
+    category: VoiceAlertEvent['category'];
+    incident_ids: string[];
+}
+
 export interface VoiceSessionSummaryEvent {
     type: 'session_summary';
     session_id: string;
@@ -130,6 +142,7 @@ export type VoiceStreamEvent =
     | VoiceReadyEvent
     | VoiceTranscriptionEvent
     | VoiceAlertEvent
+    | VoiceAlertIncidentsEvent
     | VoiceFrameAnalysisEvent
     | VoiceSessionSummaryEvent
     | VoiceConfigUpdatedEvent
@@ -146,6 +159,8 @@ export interface VoiceStreamHandlers {
     onTranscription?: (event: VoiceTranscriptionEvent) => void;
     /** Called when a safety alert is triggered */
     onAlert?: (event: VoiceAlertEvent) => void;
+    /** Called with the incidents an alert recorded */
+    onAlertIncidents?: (event: VoiceAlertIncidentsEvent) => void;
     /** Called when a video frame has been analysed */
     onFrameAnalysis?: (event: VoiceFrameAnalysisEvent) => void;
     /** Called when the session ends with a summary */

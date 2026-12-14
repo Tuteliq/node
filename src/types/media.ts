@@ -1,6 +1,6 @@
 import { TrackingFields } from './index.js';
 import { ContentSeverity } from '../constants.js';
-import { BullyingResult, GroomingResult, RecommendedAction, UnsafeResult } from './safety.js';
+import { BullyingResult, ConversationGrouping, GroomingResult, RecommendedAction, UnsafeResult } from './safety.js';
 import { EmotionsResult } from './analysis.js';
 
 // Re-export for convenience
@@ -34,7 +34,7 @@ export interface TranscriptionResult {
 // Voice Analysis
 // =============================================================================
 
-export interface AnalyzeVoiceInput extends TrackingFields {
+export interface AnalyzeVoiceInput extends TrackingFields, ConversationGrouping {
     /** Audio file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "recording.mp3") */
@@ -147,7 +147,7 @@ export interface VideoFlaggedTimestamp {
     severity: ContentSeverity;
 }
 
-export interface AnalyzeVideoInput extends TrackingFields {
+export interface AnalyzeVideoInput extends TrackingFields, ConversationGrouping {
     /** Video file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "clip.mp4") */
@@ -277,7 +277,7 @@ export interface VisionResult {
     contains_faces: boolean;
 }
 
-export interface AnalyzeImageInput extends TrackingFields {
+export interface AnalyzeImageInput extends TrackingFields, ConversationGrouping {
     /** Image file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "screenshot.png") */
@@ -391,7 +391,7 @@ export type DocumentEndpointName =
     | 'romance-scam'
     | 'mule-recruitment';
 
-export interface AnalyzeDocumentInput extends TrackingFields {
+export interface AnalyzeDocumentInput extends TrackingFields, ConversationGrouping {
     /**
      * PDF, or a PNG, JPEG or WebP image read as a one-page document (Buffer,
      * Blob, or File). The type is decided from the file's bytes.

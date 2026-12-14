@@ -11,6 +11,13 @@
 import type { SpeakerStance } from './detection-fields.js';
 
 export type IncidentSource = 'text' | 'voice' | 'image' | 'video' | 'video_stream';
+
+/**
+ * Which queue to list. `moderation` (the default) leaves out the disclosures a
+ * caller asked to see as supportive outreach; `support` lists only those;
+ * `all` lists both.
+ */
+export type IncidentLane = 'moderation' | 'support' | 'all';
 /** An incident's stored `risk_level`. Detection responses and webhooks spell `moderate` as `medium`. */
 export type IncidentSeverity = 'low' | 'moderate' | 'high' | 'critical';
 /** An incident's moderation `status`. */
@@ -70,6 +77,8 @@ export interface ListIncidentsInput {
      * decryption — same cost).
      */
     includeSummary?: boolean;
+    /** Which queue to list. Defaults to `moderation`. */
+    lane?: IncidentLane;
 }
 
 export interface IncidentSummaryRow {

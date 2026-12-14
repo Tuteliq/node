@@ -4,6 +4,7 @@ import {
 } from '../constants.js';
 import { TrackingFields } from './index.js';
 import { MessageAnalysis } from './detection.js';
+import { ExtractionFields, ExtractionRequestFields } from './extraction.js';
 import {
     ConversationType,
     DeclaredRecipient,
@@ -26,6 +27,9 @@ export { Severity, GroomingRisk };
  * - `flag_for_review` — queue for a moderator
  * - `block` — withhold or limit the content
  * - `immediate_intervention` — crisis path
+ * - `supportive_outreach`, only for a request that set `supportiveOutreach`:
+ *   a disclosure of a harm happening now, in place of `flag_for_review`. A
+ *   person should respond with support, not enforcement.
  *
  * Human-readable guidance lives in `action_detail`, never here.
  */
@@ -34,7 +38,8 @@ export type RecommendedAction =
     | 'monitor'
     | 'flag_for_review'
     | 'block'
-    | 'immediate_intervention';
+    | 'immediate_intervention'
+    | 'supportive_outreach';
 
 /**
  * Direction of travel across a conversation, reported alongside
@@ -57,6 +62,10 @@ const ACTION_RANK: Record<RecommendedAction, number> = {
     flag_for_review: 2,
     block: 3,
     immediate_intervention: 4,
+    // Returned in place of `flag_for_review` for a disclosure of a harm
+    // happening now, only to a caller that set `supportiveOutreach`: a person
+    // should still respond, with support rather than enforcement.
+    supportive_outreach: 2,
 };
 
 /**
@@ -103,7 +112,11 @@ export function strongestAction(
     for (const raw of actions) {
         if (raw === undefined || raw === null) continue;
         const action = toRecommendedAction(raw) ?? 'flag_for_review';
-        if (ACTION_RANK[action] > ACTION_RANK[best]) best = action;
+        // On a tie with `supportive_outreach`, `flag_for_review` wins: another
+        // result asking for review must not be routed to the support lane.
+        const outranks = ACTION_RANK[action] > ACTION_RANK[best]
+            || (ACTION_RANK[action] === ACTION_RANK[best] && action === 'flag_for_review');
+        if (outranks) best = action;
     }
     return best;
 }
@@ -118,6 +131,22 @@ export interface PriorMessage {
     text: string;
     /** ISO 8601 timestamp of the message (optional) */
     timestamp?: string;
+    /** GIFs or stickers sent with the message. */
+    media?: MessageMedia[];
+}
+
+/**
+ * A GIF or sticker sent with a message, described by what its provider says
+ * about it. Read as part of the message; the image itself is never fetched.
+ */
+export interface MessageMedia {
+    type: 'gif' | 'sticker';
+    /** The provider's title (max 100 characters). */
+    title?: string;
+    /** The provider's tags (up to 8, max 32 characters each). */
+    tags?: string[];
+    /** The emoji the provider associates with it (max 16 characters). */
+    emoji?: string;
 }
 
 /**
@@ -184,6 +213,29 @@ export interface TextDetectionRequestFields {
     messageId?: string;
 }
 
+/**
+ * Groups detections into one incident per conversation, on the routes that
+ * record incidents. While the conversation has an open incident, later
+ * detections in it, from any detector, are added to that incident instead of
+ * opening new ones, and you are notified again only when it becomes more
+ * serious. Takes precedence over grouping by `external_id`.
+ */
+export interface ConversationGrouping {
+    /** Your id for the conversation, thread or channel (max 255 characters). */
+    conversation_id?: string;
+}
+
+/** Opt-in to the support lane, on the routes that offer it. */
+export interface SupportiveOutreachOption {
+    /**
+     * When true, a disclosure of a harm happening now (someone telling of it
+     * and asking for help) comes back as `recommended_action:
+     * 'supportive_outreach'` instead of `flag_for_review`. Urgent actions are
+     * never changed. List those cases with `listIncidents({ lane: 'support' })`.
+     */
+    supportiveOutreach?: boolean;
+}
+
 // =============================================================================
 // Crisis Support
 // =============================================================================
@@ -245,7 +297,8 @@ export interface SupportData {
 // Bullying Detection
 // =============================================================================
 
-export interface DetectBullyingInput extends TrackingFields, TextDetectionRequestFields {
+export interface DetectBullyingInput
+    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, SupportiveOutreachOption, ExtractionRequestFields {
     /** The content to analyze */
     content: string;
     /** Context for better analysis - string shorthand or detailed object */
@@ -317,7 +370,7 @@ export type BullyingType =
     | 'cyberbullying'
     | 'relational';
 
-export interface BullyingResult extends TextDetectionFields {
+export interface BullyingResult extends TextDetectionFields, ExtractionFields {
     /**
      * Whether bullying was detected. False when the message reports bullying
      * rather than doing it (see `bullying_reported`).
@@ -458,9 +511,17 @@ export interface GroomingMessage {
      * about age asymmetry per turn rather than inferring it from `role`.
      */
     senderAge?: number;
+    /**
+     * Optional id of THIS message's sender, stable within the conversation
+     * (max 128 characters). Lets the detector tell participants apart.
+     */
+    senderId?: string;
+    /** GIFs or stickers sent with the message. */
+    media?: MessageMedia[];
 }
 
-export interface DetectGroomingInput extends TrackingFields, TextDetectionRequestFields {
+export interface DetectGroomingInput
+    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
     /** Sequence of messages to analyze */
     messages: GroomingMessage[];
     /** Age of the child (optional) */
@@ -520,7 +581,7 @@ export type GroomingFlag =
     | 'grooming'
     | 'sextortion';
 
-export interface GroomingResult extends TextDetectionFields {
+export interface GroomingResult extends TextDetectionFields, ExtractionFields {
     /** Level of grooming risk detected */
     grooming_risk: GroomingRisk;
     /** Confidence score (0-1) */
@@ -623,7 +684,8 @@ export interface GroomingResult extends TextDetectionFields {
 // Unsafe Content Detection
 // =============================================================================
 
-export interface DetectUnsafeInput extends TrackingFields, TextDetectionRequestFields {
+export interface DetectUnsafeInput
+    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
     /** The content to analyze */
     content: string;
     /** Context for better analysis */
@@ -680,7 +742,7 @@ export interface DetectUnsafeInput extends TrackingFields, TextDetectionRequestF
     flagRiskTerms?: boolean;
 }
 
-export interface UnsafeResult extends TextDetectionFields {
+export interface UnsafeResult extends TextDetectionFields, ExtractionFields {
     /** Whether unsafe content was detected */
     unsafe: boolean;
     /** Categories of unsafe content detected */

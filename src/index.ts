@@ -68,6 +68,10 @@ export type {
     DetectUnsafeInput,
     UnsafeResult,
     TextDetectionRequestFields,
+    ConversationGrouping,
+    SupportiveOutreachOption,
+    MessageMedia,
+    PriorMessage,
     BullyingType,
     GroomingFlag,
     AnalyzeInput,
@@ -141,7 +145,23 @@ export type {
     SpeakerRole,
     SpeakerStance,
     ResultAdjustments,
+    GroupCoercionTactic,
     TextDetectionFields,
+
+    // Extraction (`extract`)
+    ExtractKind,
+    ExtractionRequestFields,
+    ExtractionFields,
+    ExtractedLink,
+    LinkAssessCall,
+    EncodedSegment,
+    SegmentEncoding,
+    ContactHandoff,
+    ContactHandoffType,
+    ContactPlatform,
+    PaymentIdentifier,
+    PaymentIdentifierType,
+    AgeStatement,
 
     // Media types
     AnalyzeVoiceInput,
@@ -247,6 +267,7 @@ export type {
     VoiceTranscriptionEvent,
     VoiceTranscriptionSegment,
     VoiceAlertEvent,
+    VoiceAlertIncidentsEvent,
     VoiceFrameAnalysisEvent,
     VoiceStreamAnalysisType,
     VoiceStreamServerConfig,
@@ -259,6 +280,7 @@ export type {
     VerificationSession,
     VerificationSessionResult,
     VerificationResult,
+    VerificationFailureCode,
     DocumentDetails,
     MrzFields,
     BarcodeResult,
@@ -320,6 +342,7 @@ export type {
 
     // Incidents
     IncidentSource,
+    IncidentLane,
     IncidentSeverity,
     IncidentCategory,
     ListIncidentsInput,

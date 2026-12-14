@@ -107,6 +107,9 @@ export function createVoiceStream(
                         case 'alert':
                             handlers?.onAlert?.(event);
                             break;
+                        case 'alert_incidents':
+                            handlers?.onAlertIncidents?.(event);
+                            break;
                         case 'frame_analysis':
                             handlers?.onFrameAnalysis?.(event);
                             break;
