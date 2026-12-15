@@ -209,8 +209,7 @@
         const apiKeyInput = document.getElementById('api-key');
         const apiKeyStatusEl = document.getElementById('api-key-status');
 
-        // Persist in sessionStorage so it survives page reloads but not browser restarts
-        const STORAGE_KEY = 'tuteliq_demo_api_key';
+        // The key lives only in the input field: it is never written to browser storage.
 
         function getApiKey() {
             return apiKeyInput.value.trim();
@@ -243,17 +242,7 @@
             }
         }
 
-        // Restore from sessionStorage
-        const savedKey = sessionStorage.getItem(STORAGE_KEY);
-        if (savedKey) {
-            apiKeyInput.value = savedKey;
-            updateApiKeyStatus();
-        }
-
-        apiKeyInput.addEventListener('input', () => {
-            updateApiKeyStatus();
-            sessionStorage.setItem(STORAGE_KEY, getApiKey());
-        });
+        apiKeyInput.addEventListener('input', updateApiKeyStatus);
 
         // ── Logging ─────────────────────────────────────────────────────────
         function log(message, type = '') {
@@ -261,12 +250,18 @@
             const time = new Date().toLocaleTimeString();
             const entry = document.createElement('div');
             entry.className = `log-entry ${type}`;
-            entry.innerHTML = `<span class="time">${time}</span>${message}`;
+            const timeEl = document.createElement('span');
+            timeEl.className = 'time';
+            timeEl.textContent = time;
+            entry.append(timeEl, document.createTextNode(message));
             el.prepend(entry);
         }
 
-        function statusBadge(status) {
-            return `<span class="badge badge-${status}">${status.replace('_', ' ')}</span>`;
+        function showStatus(status) {
+            const badge = document.createElement('span');
+            badge.className = `badge badge-${String(status).replace(/[^a-z_]/g, '')}`;
+            badge.textContent = String(status).replace('_', ' ');
+            document.getElementById('session-status').replaceChildren(badge);
         }
 
         // ── Session actions ─────────────────────────────────────────────────
@@ -305,7 +300,7 @@
 
                 // Update UI
                 document.getElementById('session-id').textContent = data.session_id;
-                document.getElementById('session-status').innerHTML = statusBadge('pending');
+                showStatus('pending');
                 document.getElementById('session-mode').textContent = data.mode;
                 document.getElementById('session-url').href = data.url;
                 document.getElementById('session-url').textContent = data.url;
@@ -343,7 +338,7 @@
                     throw new Error(data.error || 'Failed to poll session');
                 }
 
-                document.getElementById('session-status').innerHTML = statusBadge(data.status);
+                showStatus(data.status);
                 log(`Status: ${data.status}`);
 
                 // Show result if completed or failed
@@ -387,7 +382,7 @@
                 }
 
                 stopPolling();
-                document.getElementById('session-status').innerHTML = statusBadge('cancelled');
+                showStatus('cancelled');
                 log('Session cancelled', 'success');
             } catch (err) {
                 log(`Cancel error: ${err.message}`, 'error');
