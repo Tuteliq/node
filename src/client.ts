@@ -1891,7 +1891,7 @@ export class Tuteliq {
     async withdrawConsent(type: ConsentType): Promise<ConsentActionResult> {
         return this.requestWithRetry<ConsentActionResult>(
             'DELETE',
-            `/api/v1/account/consent/${type}`
+            `/api/v1/account/consent/${encodeURIComponent(type)}`
         );
     }
 
@@ -2021,7 +2021,7 @@ export class Tuteliq {
     async getBreach(id: string): Promise<BreachResult> {
         return this.requestWithRetry<BreachResult>(
             'GET',
-            `/api/v1/admin/breach/${id}`
+            `/api/v1/admin/breach/${encodeURIComponent(id)}`
         );
     }
 
@@ -2040,7 +2040,7 @@ export class Tuteliq {
     async updateBreachStatus(id: string, input: UpdateBreachInput): Promise<BreachResult> {
         return this.requestWithRetry<BreachResult>(
             'PATCH',
-            `/api/v1/admin/breach/${id}`,
+            `/api/v1/admin/breach/${encodeURIComponent(id)}`,
             input
         );
     }
@@ -2587,7 +2587,7 @@ export class Tuteliq {
     async updateWebhook(id: string, input: UpdateWebhookInput): Promise<UpdateWebhookResult> {
         return this.requestWithRetry<UpdateWebhookResult>(
             'PUT',
-            `/api/v1/webhooks/${id}`,
+            `/api/v1/webhooks/${encodeURIComponent(id)}`,
             {
                 ...(input.name !== undefined && { name: input.name }),
                 ...(input.url !== undefined && { url: input.url }),
@@ -2609,7 +2609,7 @@ export class Tuteliq {
     async deleteWebhook(id: string): Promise<DeleteWebhookResult> {
         return this.requestWithRetry<DeleteWebhookResult>(
             'DELETE',
-            `/api/v1/webhooks/${id}`
+            `/api/v1/webhooks/${encodeURIComponent(id)}`
         );
     }
 
@@ -2645,7 +2645,7 @@ export class Tuteliq {
     async regenerateWebhookSecret(id: string): Promise<RegenerateSecretResult> {
         return this.requestWithRetry<RegenerateSecretResult>(
             'POST',
-            `/api/v1/webhooks/${id}/regenerate-secret`
+            `/api/v1/webhooks/${encodeURIComponent(id)}/regenerate-secret`
         );
     }
 
@@ -3131,7 +3131,7 @@ export class Tuteliq {
 
         return this.requestWithRetry<VerificationSessionResult>(
             'GET',
-            `/api/v1/verify/session/${sessionId}`
+            `/api/v1/verify/session/${encodeURIComponent(sessionId)}`
         );
     }
 
@@ -3150,7 +3150,7 @@ export class Tuteliq {
 
         await this.requestWithRetry<void>(
             'DELETE',
-            `/api/v1/verify/session/${sessionId}`
+            `/api/v1/verify/session/${encodeURIComponent(sessionId)}`
         );
     }
 
@@ -3171,7 +3171,7 @@ export class Tuteliq {
 
         return this.requestWithRetry<AgeVerificationRetrieveResult>(
             'GET',
-            `/api/v1/verify/age/${verificationId}`
+            `/api/v1/verify/age/${encodeURIComponent(verificationId)}`
         );
     }
 
@@ -3192,7 +3192,7 @@ export class Tuteliq {
 
         return this.requestWithRetry<IdentityRetrieveResult>(
             'GET',
-            `/api/v1/verify/identity/${verificationId}`
+            `/api/v1/verify/identity/${encodeURIComponent(verificationId)}`
         );
     }
 
