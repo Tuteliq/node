@@ -1,4 +1,4 @@
-import { TrackingFields } from './index.js';
+import { IdempotencyOption, TrackingFields } from './index.js';
 import { ContentSeverity } from '../constants.js';
 import { BullyingResult, ConversationGrouping, GroomingResult, RecommendedAction, UnsafeResult } from './safety.js';
 import { EmotionsResult } from './analysis.js';
@@ -34,7 +34,7 @@ export interface TranscriptionResult {
 // Voice Analysis
 // =============================================================================
 
-export interface AnalyzeVoiceInput extends TrackingFields, ConversationGrouping {
+export interface AnalyzeVoiceInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** Audio file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "recording.mp3") */
@@ -147,7 +147,7 @@ export interface VideoFlaggedTimestamp {
     severity: ContentSeverity;
 }
 
-export interface AnalyzeVideoInput extends TrackingFields, ConversationGrouping {
+export interface AnalyzeVideoInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** Video file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "clip.mp4") */
@@ -277,7 +277,7 @@ export interface VisionResult {
     contains_faces: boolean;
 }
 
-export interface AnalyzeImageInput extends TrackingFields, ConversationGrouping {
+export interface AnalyzeImageInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** Image file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "screenshot.png") */
@@ -391,7 +391,7 @@ export type DocumentEndpointName =
     | 'romance-scam'
     | 'mule-recruitment';
 
-export interface AnalyzeDocumentInput extends TrackingFields, ConversationGrouping {
+export interface AnalyzeDocumentInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /**
      * PDF, or a PNG, JPEG or WebP image read as a one-page document (Buffer,
      * Blob, or File). The type is decided from the file's bytes.

@@ -1755,6 +1755,22 @@ try {
 
 Every error also carries the API's documented fields when it sends them: `requestId`, `retryable`, `retryAfterMs`, `statusUrl`, `documentationUrl` and `degradedComponents`. `RateLimitError.retryAfter` is read from the `Retry-After` header, and from `retryAfterMs` when the header is missing.
 
+### Retries and duplicate incidents
+
+The SDK retries a call on its own after a timeout, a network error, a rate limit or a server error (`retries`, default 3). Every call that can record an incident (the text, fraud and safety detections, `analyze`, `analyseMulti`, `batch`, media, document and synthetic content analysis) sends an `Idempotency-Key` header, the same on each retry of that call. A retry of a request the API already received then returns the incident it recorded instead of opening a second one. Each new call gets a new key.
+
+To keep a single incident when you send the same request again yourself, for example from a job queue, pass your own key (up to 255 characters):
+
+```typescript
+await tuteliq.detectGrooming({
+  messages,
+  childAge: 12,
+  idempotencyKey: `grooming-${messageId}`,
+})
+```
+
+The API keeps a key for 24 hours, per account and harm category. Read-only calls do not send one.
+
 ---
 
 ## Supported Languages (27)

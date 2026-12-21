@@ -55,6 +55,7 @@ export type {
     Usage,
     RequestMeta,
     ApiError,
+    IdempotencyOption,
 
     // Safety types
     RecommendedAction,
