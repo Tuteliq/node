@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-22
+
 ### Added
 
-- `Idempotency-Key` on every call that can record an incident: text, fraud and safety detections, `analyze`, `analyseMulti`, `batch`, and media, document and synthetic content analysis. The SDK sends one key per call and the same key on each automatic retry, so a retried request no longer records a second incident. Pass `idempotencyKey` to use your own key, e.g. when you resend a request yourself. Read-only calls send none. Needs an API version that supports the header; older versions ignore it.
+- `Idempotency-Key` on every call that can record an incident: text, fraud and safety detections, `analyze`, `analyseMulti`, `batch`, and media, document and synthetic content analysis. The SDK sends one key per call and the same key on each automatic retry, so a retried request no longer records a second incident. Pass `idempotencyKey` to use your own key, e.g. when you resend a request yourself. Read-only calls send none. Browser and edge apps need the API release of 22 December 2026 or later, which allows the header in cross-origin requests; server-side use works with any API version.
 - `IdempotencyOption` type.
 
 ## [3.4.0] - 2026-12-14
