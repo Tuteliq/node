@@ -2,7 +2,7 @@ import {
     Severity,
     GroomingRisk,
 } from '../constants.js';
-import { TrackingFields } from './index.js';
+import { IdempotencyOption, TrackingFields } from './index.js';
 import { MessageAnalysis } from './detection.js';
 import { ExtractionFields, ExtractionRequestFields } from './extraction.js';
 import {
@@ -298,7 +298,7 @@ export interface SupportData {
 // =============================================================================
 
 export interface DetectBullyingInput
-    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, SupportiveOutreachOption, ExtractionRequestFields {
+    extends TrackingFields, IdempotencyOption, TextDetectionRequestFields, ConversationGrouping, SupportiveOutreachOption, ExtractionRequestFields {
     /** The content to analyze */
     content: string;
     /** Context for better analysis - string shorthand or detailed object */
@@ -521,7 +521,7 @@ export interface GroomingMessage {
 }
 
 export interface DetectGroomingInput
-    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
+    extends TrackingFields, IdempotencyOption, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
     /** Sequence of messages to analyze */
     messages: GroomingMessage[];
     /** Age of the child (optional) */
@@ -685,7 +685,7 @@ export interface GroomingResult extends TextDetectionFields, ExtractionFields {
 // =============================================================================
 
 export interface DetectUnsafeInput
-    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
+    extends TrackingFields, IdempotencyOption, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
     /** The content to analyze */
     content: string;
     /** Context for better analysis */
@@ -848,7 +848,7 @@ export interface UnsafeResult extends TextDetectionFields, ExtractionFields {
 // Quick Analysis (Combined)
 // =============================================================================
 
-export interface AnalyzeInput extends TrackingFields {
+export interface AnalyzeInput extends TrackingFields, IdempotencyOption {
     /** The content to analyze */
     content: string;
     /** Context for better analysis */

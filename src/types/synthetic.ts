@@ -1,4 +1,4 @@
-import { TrackingFields } from './index.js';
+import { IdempotencyOption, TrackingFields } from './index.js';
 import { ContextInput, ConversationGrouping, RecommendedAction } from './safety.js';
 import { DetectionCategory, DetectionEvidence, AgeCalibration } from './detection.js';
 import { TranscriptionResult, TranscriptionSegment } from './media.js';
@@ -18,7 +18,7 @@ export type SyntheticClassification =
 // Text Detection
 // =============================================================================
 
-export interface DetectSyntheticTextInput extends TrackingFields, ConversationGrouping {
+export interface DetectSyntheticTextInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** The text content to analyze for synthetic indicators */
     content: string;
     /** Context for better analysis */
@@ -81,7 +81,7 @@ export interface SyntheticTextResult {
 // Image Detection — Multi-Signal Forensic Pipeline
 // =============================================================================
 
-export interface DetectSyntheticImageInput extends TrackingFields, ConversationGrouping {
+export interface DetectSyntheticImageInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** Image file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "photo.jpg") */
@@ -254,7 +254,7 @@ export interface SyntheticImageResult {
 // Audio Detection — Spectral Forensics
 // =============================================================================
 
-export interface DetectSyntheticAudioInput extends TrackingFields, ConversationGrouping {
+export interface DetectSyntheticAudioInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** Audio file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "recording.mp3") */
@@ -369,7 +369,7 @@ export interface SyntheticAudioResult {
 // Video Detection — Temporal + Lip-Sync
 // =============================================================================
 
-export interface DetectSyntheticVideoInput extends TrackingFields, ConversationGrouping {
+export interface DetectSyntheticVideoInput extends TrackingFields, IdempotencyOption, ConversationGrouping {
     /** Video file — Buffer, Blob, or File */
     file: Buffer | Blob | File;
     /** Original filename (e.g., "clip.mp4") */

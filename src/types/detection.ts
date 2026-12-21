@@ -1,4 +1,4 @@
-import { TrackingFields } from './index.js';
+import { IdempotencyOption, TrackingFields } from './index.js';
 import { ContextInput, ConversationGrouping, ConversationTrajectory, MessageMedia, RecommendedAction, SupportData, SupportiveOutreachOption, TextDetectionRequestFields } from './safety.js';
 import { ExtractionFields, ExtractionRequestFields } from './extraction.js';
 import { ConversationType, DetectionName, LanguageStatus } from '../constants.js';
@@ -19,7 +19,7 @@ export type { DetectionName };
  * detectDistressSignals, detectTFGBV
  */
 export interface DetectionInput
-    extends TrackingFields, TextDetectionRequestFields, ConversationGrouping, SupportiveOutreachOption {
+    extends TrackingFields, IdempotencyOption, TextDetectionRequestFields, ConversationGrouping, SupportiveOutreachOption {
     /** GIFs or stickers sent with the message. */
     media?: MessageMedia[];
     /** The content to analyze */
@@ -295,7 +295,7 @@ export interface TFGBVResult extends DetectionResult {
  * Input for multi-endpoint analysis (POST /api/v1/analyse/multi).
  */
 export interface AnalyseMultiInput
-    extends TrackingFields, ConversationGrouping, SupportiveOutreachOption, ExtractionRequestFields {
+    extends TrackingFields, IdempotencyOption, ConversationGrouping, SupportiveOutreachOption, ExtractionRequestFields {
     /** GIFs or stickers sent with the message. */
     media?: MessageMedia[];
     /** The content to analyze */

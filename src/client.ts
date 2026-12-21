@@ -174,6 +174,8 @@ import {
     EmergingThreatsResult,
     WeeklyDigestResult,
     RiskTrendsResult,
+    // Retries
+    IdempotencyOption,
 } from './types/index.js';
 
 import { strongestAction } from './types/safety.js';
@@ -194,6 +196,7 @@ import {
 } from './errors.js';
 
 import { withRetry } from './utils/retry.js';
+import { newIdempotencyKey } from './utils/idempotency.js';
 import { createVoiceStream } from './voice-stream.js';
 import { resolvePlatform } from './utils/platform.js';
 
@@ -561,12 +564,13 @@ export class Tuteliq {
     private async request<T>(
         method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
         path: string,
-        body?: unknown
+        body?: unknown,
+        headers?: Record<string, string>
     ): Promise<T> {
         return this.send(method, path, body, async (response) => {
             await this.throwIfError(response);
             return await response.json() as T;
-        });
+        }, headers);
     }
 
     /**
@@ -608,7 +612,8 @@ export class Tuteliq {
         method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
         path: string,
         body: unknown,
-        read: (response: Response) => Promise<T>
+        read: (response: Response) => Promise<T>,
+        headers: Record<string, string> = {}
     ): Promise<T> {
         const url = `${API_BASE_URL}${path}`;
         const startTime = Date.now();
@@ -622,6 +627,7 @@ export class Tuteliq {
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${this.apiKey}`,
+                    ...headers,
                 },
                 body: body ? JSON.stringify(body) : undefined,
                 signal: controller.signal,
@@ -765,10 +771,11 @@ export class Tuteliq {
     private async requestWithRetry<T>(
         method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
         path: string,
-        body?: unknown
+        body?: unknown,
+        headers?: Record<string, string>
     ): Promise<T> {
         return withRetry(
-            () => this.request<T>(method, path, body),
+            () => this.request<T>(method, path, body, headers),
             {
                 maxRetries: this.retries,
                 initialDelay: this.retryDelay,
@@ -777,9 +784,32 @@ export class Tuteliq {
     }
 
     /**
+     * POST a request that can record an incident. One Idempotency-Key is
+     * chosen here, before the first attempt, so every retry of this call
+     * carries the same key and the API records at most one incident for it.
+     */
+    private async detect<T>(path: string, body: unknown, input: IdempotencyOption): Promise<T> {
+        return this.requestWithRetry<T>('POST', path, body, Tuteliq.idempotencyHeader(input));
+    }
+
+    /** The same, for the multipart media routes. */
+    private async detectMultipart<T>(path: string, formData: FormData, input: IdempotencyOption): Promise<T> {
+        const headers = Tuteliq.idempotencyHeader(input);
+        return withRetry(
+            () => this.multipartRequest<T>(path, formData, headers),
+            { maxRetries: this.retries, initialDelay: this.retryDelay }
+        );
+    }
+
+    /** The caller's key, else a new one for this call. */
+    private static idempotencyHeader(input: IdempotencyOption): Record<string, string> {
+        return { 'Idempotency-Key': input.idempotencyKey ?? newIdempotencyKey() };
+    }
+
+    /**
      * Make an authenticated multipart request to the API
      */
-    private async multipartRequest<T>(path: string, formData: FormData): Promise<T> {
+    private async multipartRequest<T>(path: string, formData: FormData, headers: Record<string, string> = {}): Promise<T> {
         const url = `${API_BASE_URL}${path}`;
         const startTime = Date.now();
 
@@ -791,6 +821,7 @@ export class Tuteliq {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${this.apiKey}`,
+                    ...headers,
                 },
                 body: formData,
                 signal: controller.signal,
@@ -908,8 +939,7 @@ export class Tuteliq {
         if (input.flagRiskTerms !== undefined) options.flag_risk_terms = input.flagRiskTerms;
         Object.assign(options, Tuteliq.optInOptions(input));
 
-        return this.requestWithRetry<BullyingResult>(
-            'POST',
+        return this.detect<BullyingResult>(
             '/api/v1/safety/bullying',
             {
                 text: input.content,
@@ -923,7 +953,8 @@ export class Tuteliq {
                 ...(input.resetConversation && { reset_conversation: true }),
                 ...Tuteliq.textDetectionFields(input),
                 ...(Object.keys(options).length > 0 && { options }),
-            }
+            },
+            input
         );
     }
 
@@ -962,8 +993,7 @@ export class Tuteliq {
         if (input.includeRelationshipFrame) options.include_relationship_frame = true;
         Object.assign(options, Tuteliq.optInOptions(input));
 
-        return this.requestWithRetry<GroomingResult>(
-            'POST',
+        return this.detect<GroomingResult>(
             '/api/v1/safety/grooming',
             {
                 messages: input.messages.map(m => ({
@@ -987,7 +1017,8 @@ export class Tuteliq {
                 ...(input.resetConversation && { reset_conversation: true }),
                 ...Tuteliq.textDetectionFields(input),
                 ...(Object.keys(options).length > 0 && { options }),
-            }
+            },
+            input
         );
     }
 
@@ -1022,8 +1053,7 @@ export class Tuteliq {
         if (input.flagRiskTerms !== undefined) options.flag_risk_terms = input.flagRiskTerms;
         Object.assign(options, Tuteliq.optInOptions(input));
 
-        return this.requestWithRetry<UnsafeResult>(
-            'POST',
+        return this.detect<UnsafeResult>(
             '/api/v1/safety/unsafe',
             {
                 text: input.content,
@@ -1038,7 +1068,8 @@ export class Tuteliq {
                 ...(input.resetConversation && { reset_conversation: true }),
                 ...Tuteliq.textDetectionFields(input),
                 ...(Object.keys(options).length > 0 && { options }),
-            }
+            },
+            input
         );
     }
 
@@ -1090,6 +1121,7 @@ export class Tuteliq {
                 // but never reached the detectors it fans out to.
                 flagProfanity: input.flagProfanity,
                 flagRiskTerms: input.flagRiskTerms,
+                idempotencyKey: input.idempotencyKey,
             }));
         }
 
@@ -1106,6 +1138,7 @@ export class Tuteliq {
                 return_incident_ids: input.return_incident_ids,
                 flagProfanity: input.flagProfanity,
                 flagRiskTerms: input.flagRiskTerms,
+                idempotencyKey: input.idempotencyKey,
             }));
         }
 
@@ -1669,8 +1702,7 @@ export class Tuteliq {
             if (!indexById.has(id)) indexById.set(id, i);
         });
 
-        const raw = await this.requestWithRetry<BatchApiResponse>(
-            'POST',
+        const raw = await this.detect<BatchApiResponse>(
             '/api/v1/batch/analyze',
             {
                 items: input.items.map((item, i) => ({
@@ -1681,7 +1713,8 @@ export class Tuteliq {
                 // The route reads `parallel` off the request body, not off an
                 // `options` object — nesting it meant it was always defaulted.
                 parallel: input.parallel ?? true,
-            }
+            },
+            input
         );
 
         // The API keys results by `id` and does not echo `external_id`. Restore
@@ -2096,13 +2129,7 @@ export class Tuteliq {
         Tuteliq.appendConversationId(formData, input);
         if (input.incident_moderation_enabled !== undefined) formData.append('incident_moderation_enabled', String(input.incident_moderation_enabled));
 
-        return withRetry(
-            () => this.multipartRequest<VoiceAnalysisResult>(
-                '/api/v1/safety/voice',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<VoiceAnalysisResult>('/api/v1/safety/voice', formData, input);
     }
 
     /**
@@ -2155,13 +2182,7 @@ export class Tuteliq {
         if (input.flagProfanity !== undefined) formData.append('flag_profanity', String(input.flagProfanity));
         if (input.flagRiskTerms !== undefined) formData.append('flag_risk_terms', String(input.flagRiskTerms));
 
-        return withRetry(
-            () => this.multipartRequest<ImageAnalysisResult>(
-                '/api/v1/safety/image',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<ImageAnalysisResult>('/api/v1/safety/image', formData, input);
     }
 
     // =========================================================================
@@ -2173,9 +2194,10 @@ export class Tuteliq {
      */
     async detectSocialEngineering(input: DetectionInput): Promise<SocialEngineeringResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<SocialEngineeringResult>(
-            'POST', '/api/v1/fraud/social-engineering',
-            this.buildDetectionBody(input)
+        return this.detect<SocialEngineeringResult>(
+            '/api/v1/fraud/social-engineering',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2184,9 +2206,10 @@ export class Tuteliq {
      */
     async detectAppFraud(input: DetectionInput): Promise<AppFraudResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<AppFraudResult>(
-            'POST', '/api/v1/fraud/app-fraud',
-            this.buildDetectionBody(input)
+        return this.detect<AppFraudResult>(
+            '/api/v1/fraud/app-fraud',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2195,9 +2218,10 @@ export class Tuteliq {
      */
     async detectRomanceScam(input: DetectionInput): Promise<RomanceScamResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<RomanceScamResult>(
-            'POST', '/api/v1/fraud/romance-scam',
-            this.buildDetectionBody(input)
+        return this.detect<RomanceScamResult>(
+            '/api/v1/fraud/romance-scam',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2206,9 +2230,10 @@ export class Tuteliq {
      */
     async detectMuleRecruitment(input: DetectionInput): Promise<MuleRecruitmentResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<MuleRecruitmentResult>(
-            'POST', '/api/v1/fraud/mule-recruitment',
-            this.buildDetectionBody(input)
+        return this.detect<MuleRecruitmentResult>(
+            '/api/v1/fraud/mule-recruitment',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2221,9 +2246,10 @@ export class Tuteliq {
      */
     async detectGamblingHarm(input: DetectionInput): Promise<GamblingHarmResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<GamblingHarmResult>(
-            'POST', '/api/v1/safety/gambling-harm',
-            this.buildDetectionBody(input)
+        return this.detect<GamblingHarmResult>(
+            '/api/v1/safety/gambling-harm',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2232,9 +2258,10 @@ export class Tuteliq {
      */
     async detectCoerciveControl(input: DetectionInput): Promise<CoerciveControlResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<CoerciveControlResult>(
-            'POST', '/api/v1/safety/coercive-control',
-            this.buildDetectionBody(input)
+        return this.detect<CoerciveControlResult>(
+            '/api/v1/safety/coercive-control',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2243,9 +2270,10 @@ export class Tuteliq {
      */
     async detectVulnerabilityExploitation(input: DetectionInput): Promise<VulnerabilityExploitationResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<VulnerabilityExploitationResult>(
-            'POST', '/api/v1/safety/vulnerability-exploitation',
-            this.buildDetectionBody(input)
+        return this.detect<VulnerabilityExploitationResult>(
+            '/api/v1/safety/vulnerability-exploitation',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2254,9 +2282,10 @@ export class Tuteliq {
      */
     async detectRadicalisation(input: DetectionInput): Promise<RadicalisationResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<RadicalisationResult>(
-            'POST', '/api/v1/safety/radicalisation',
-            this.buildDetectionBody(input)
+        return this.detect<RadicalisationResult>(
+            '/api/v1/safety/radicalisation',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2270,9 +2299,10 @@ export class Tuteliq {
      */
     async detectDistressSignals(input: DetectionInput): Promise<DistressSignalsResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<DistressSignalsResult>(
-            'POST', '/api/v1/safety/distress-signals',
-            this.buildDetectionBody(input)
+        return this.detect<DistressSignalsResult>(
+            '/api/v1/safety/distress-signals',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2283,9 +2313,10 @@ export class Tuteliq {
      */
     async detectTFGBV(input: DetectionInput): Promise<TFGBVResult> {
         this.validateContent(input.content);
-        return this.requestWithRetry<TFGBVResult>(
-            'POST', '/api/v1/safety/tfgbv',
-            this.buildDetectionBody(input)
+        return this.detect<TFGBVResult>(
+            '/api/v1/safety/tfgbv',
+            this.buildDetectionBody(input),
+            input
         );
     }
 
@@ -2376,8 +2407,8 @@ export class Tuteliq {
         if (input.flagRiskTerms !== undefined) options.flag_risk_terms = input.flagRiskTerms;
         Object.assign(options, Tuteliq.optInOptions(input));
 
-        return this.requestWithRetry<AnalyseMultiResult>(
-            'POST', '/api/v1/analyse/multi',
+        return this.detect<AnalyseMultiResult>(
+            '/api/v1/analyse/multi',
             {
                 text: input.content,
                 ...(input.media && { media: input.media }),
@@ -2389,7 +2420,8 @@ export class Tuteliq {
                 ...(input.metadata && { metadata: input.metadata }),
                 ...Tuteliq.incidentFields(input),
                 ...Tuteliq.conversationField(input),
-            }
+            },
+            input
         );
     }
 
@@ -2445,13 +2477,7 @@ export class Tuteliq {
         if (input.flagProfanity !== undefined) formData.append('flag_profanity', String(input.flagProfanity));
         if (input.flagRiskTerms !== undefined) formData.append('flag_risk_terms', String(input.flagRiskTerms));
 
-        return withRetry(
-            () => this.multipartRequest<VideoAnalysisResult>(
-                '/api/v1/safety/video',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<VideoAnalysisResult>('/api/v1/safety/video', formData, input);
     }
 
     // =========================================================================
@@ -2512,13 +2538,7 @@ export class Tuteliq {
         Tuteliq.appendConversationId(formData, input);
         if (input.incident_moderation_enabled !== undefined) formData.append('incident_moderation_enabled', String(input.incident_moderation_enabled));
 
-        return withRetry(
-            () => this.multipartRequest<DocumentAnalysisResult>(
-                '/api/v1/safety/document',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<DocumentAnalysisResult>('/api/v1/safety/document', formData, input);
     }
 
     // =========================================================================
@@ -2780,8 +2800,8 @@ export class Tuteliq {
         const options: Record<string, unknown> = {};
         if (input.supportThreshold) options.support_threshold = input.supportThreshold;
 
-        return this.requestWithRetry<SyntheticTextResult>(
-            'POST', '/api/v1/safety/synthetic-content',
+        return this.detect<SyntheticTextResult>(
+            '/api/v1/safety/synthetic-content',
             {
                 text: input.content,
                 context: this.normalizeContext(input.context),
@@ -2791,7 +2811,8 @@ export class Tuteliq {
                 ...Tuteliq.incidentFields(input),
                 ...Tuteliq.conversationField(input),
                 ...(Object.keys(options).length > 0 && { options }),
-            }
+            },
+            input
         );
     }
 
@@ -2841,13 +2862,7 @@ export class Tuteliq {
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
         Tuteliq.appendConversationId(formData, input);
 
-        return withRetry(
-            () => this.multipartRequest<SyntheticImageResult>(
-                '/api/v1/safety/synthetic-content/image',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<SyntheticImageResult>('/api/v1/safety/synthetic-content/image', formData, input);
     }
 
     /**
@@ -2895,13 +2910,7 @@ export class Tuteliq {
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
         Tuteliq.appendConversationId(formData, input);
 
-        return withRetry(
-            () => this.multipartRequest<SyntheticAudioResult>(
-                '/api/v1/safety/synthetic-content/audio',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<SyntheticAudioResult>('/api/v1/safety/synthetic-content/audio', formData, input);
     }
 
     /**
@@ -2951,13 +2960,7 @@ export class Tuteliq {
         if (input.metadata) formData.append('metadata', JSON.stringify(input.metadata));
         Tuteliq.appendConversationId(formData, input);
 
-        return withRetry(
-            () => this.multipartRequest<SyntheticVideoResult>(
-                '/api/v1/safety/synthetic-content/video',
-                formData
-            ),
-            { maxRetries: this.retries, initialDelay: this.retryDelay }
-        );
+        return this.detectMultipart<SyntheticVideoResult>('/api/v1/safety/synthetic-content/video', formData, input);
     }
 
     /**

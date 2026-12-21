@@ -68,6 +68,21 @@ export interface TrackingFields {
     return_incident_ids?: boolean;
 }
 
+/**
+ * On every call that can record an incident. The SDK sends one
+ * `Idempotency-Key` per call, the same on each automatic retry, so a retried
+ * request returns the incident the first attempt recorded instead of opening
+ * another (within 24 hours, per account and harm category).
+ */
+export interface IdempotencyOption {
+    /**
+     * Your own key for this call (at most 255 characters), sent instead of
+     * the generated one. Reuse it when you send the same request again
+     * yourself, e.g. from a job queue, to keep a single incident.
+     */
+    idempotencyKey?: string;
+}
+
 export interface ApiError {
     error: {
         code: string;
@@ -369,7 +384,7 @@ export interface BatchEmotionsItem extends BatchItemBase {
 
 export type BatchItem = BatchTextItem | BatchGroomingItem | BatchEmotionsItem;
 
-export interface BatchAnalyzeInput {
+export interface BatchAnalyzeInput extends IdempotencyOption {
     /** Items to analyze (max 50) */
     items: BatchItem[];
     /** Process items in parallel (default: true) */
