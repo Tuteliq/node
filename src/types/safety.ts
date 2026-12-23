@@ -499,18 +499,38 @@ export interface BullyingResult extends TextDetectionFields, ExtractionFields {
 // Grooming Detection
 // =============================================================================
 
+/** How a declared age is known. */
+export const AGE_SOURCES = ['verified', 'estimated', 'self_declared', 'unknown'] as const;
+
+/**
+ * How a declared age is known. Only an age of 18 or more that is `verified`,
+ * or sent with no source, is taken as showing that the person is an adult. An
+ * estimated, self-declared or unknown age of 18 or more is not: the
+ * conversation is analysed as if that age had not been sent. An age under 18
+ * is always used. Send a source only with the age it describes.
+ */
+export type AgeSource = (typeof AGE_SOURCES)[number];
+
 export interface GroomingMessage {
     /** Role of sender */
     role: 'adult' | 'child' | 'unknown' | string;
     /** Message content */
     content: string;
-    /** Optional timestamp */
+    /**
+     * Optional time THIS message was sent: an ISO 8601 date and time with a
+     * time zone, such as `2026-12-22T10:00:00Z` (a `Date` is sent in UTC).
+     * Read only when a first contact is sent, to measure the time from first
+     * contact to the latest message; then a time in another format is
+     * refused.
+     */
     timestamp?: string | Date;
     /**
      * Optional numeric age of THIS message's sender. Helps the engine reason
      * about age asymmetry per turn rather than inferring it from `role`.
      */
     senderAge?: number;
+    /** How `senderAge` is known. Send only with `senderAge`. */
+    senderAgeSource?: AgeSource;
     /**
      * Optional id of THIS message's sender, stable within the conversation
      * (max 128 characters). Lets the detector tell participants apart.
@@ -520,8 +540,38 @@ export interface GroomingMessage {
     media?: MessageMedia[];
 }
 
+/**
+ * How each age is known and when the participants first made contact. Shared
+ * by `detectGrooming` and batch grooming items.
+ */
+export interface GroomingAgeAndContactFields {
+    /** How `childAge` is known. Send only with `childAge`. */
+    childAgeSource?: AgeSource;
+    /**
+     * How `participantAge` is known. Send only with `participantAge`. An
+     * unproven adult `participantAge` is still used to read the age gap.
+     */
+    participantAgeSource?: AgeSource;
+    /**
+     * Optional. When the participants first made contact: an ISO 8601 date
+     * and time with a time zone, such as `2026-12-22T10:00:00Z` (a `Date` is
+     * sent in UTC). When it is under 7 days before the latest message time
+     * (or the time of the request, when the messages carry none), an alert is
+     * not lowered on the grounds that the people seem to know each other
+     * already. It never lowers anything; leave it out and nothing changes.
+     * Send this or `firstContactElapsedSeconds`, not both.
+     */
+    firstContactAt?: string | Date;
+    /**
+     * Optional, instead of `firstContactAt`: the seconds (0 or more) from
+     * first contact to the last message in this request. Same effect as
+     * `firstContactAt`.
+     */
+    firstContactElapsedSeconds?: number;
+}
+
 export interface DetectGroomingInput
-    extends TrackingFields, IdempotencyOption, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields {
+    extends TrackingFields, IdempotencyOption, TextDetectionRequestFields, ConversationGrouping, ExtractionRequestFields, GroomingAgeAndContactFields {
     /** Sequence of messages to analyze */
     messages: GroomingMessage[];
     /** Age of the child (optional) */
