@@ -87,6 +87,15 @@ describe('grooming age sources and first contact (api#1905)', () => {
             expect(second.timestamp).toBe('2026-12-22T10:05:00.000Z');
         });
 
+        it('names the field when a Date is not a valid time, and sends nothing', async () => {
+            const invalid = new Date(Number.NaN);
+            await expect(detect({ firstContactAt: invalid })).rejects.toThrow(/firstContactAt/);
+            await expect(detect({
+                messages: [{ role: 'adult', content: 'hi', timestamp: invalid }, { role: 'child', content: 'hey' }],
+            })).rejects.toThrow(/timestamp/);
+            expect(fetchSpy).not.toHaveBeenCalled();
+        });
+
         it('leaves every new field out when none is set', async () => {
             await detect({ childAge: 12, participantAge: 30 });
             const body = sentBody();

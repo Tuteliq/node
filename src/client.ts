@@ -472,7 +472,7 @@ export class Tuteliq {
             text: message.content,
             ...(message.senderAge !== undefined && { sender_age: message.senderAge }),
             ...(message.senderAgeSource && { sender_age_source: message.senderAgeSource }),
-            ...(message.timestamp !== undefined && { timestamp: Tuteliq.isoTime(message.timestamp) }),
+            ...(message.timestamp !== undefined && { timestamp: Tuteliq.isoTime(message.timestamp, 'timestamp') }),
         };
     }
 
@@ -485,13 +485,17 @@ export class Tuteliq {
         return {
             ...(fields.childAgeSource && { child_age_source: fields.childAgeSource }),
             ...(fields.participantAgeSource && { participant_age_source: fields.participantAgeSource }),
-            ...(fields.firstContactAt !== undefined && { first_contact_at: Tuteliq.isoTime(fields.firstContactAt) }),
+            ...(fields.firstContactAt !== undefined && { first_contact_at: Tuteliq.isoTime(fields.firstContactAt, 'firstContactAt') }),
             ...(fields.firstContactElapsedSeconds !== undefined && { first_contact_elapsed_seconds: fields.firstContactElapsedSeconds }),
         };
     }
 
-    private static isoTime(value: string | Date): string {
-        return value instanceof Date ? value.toISOString() : value;
+    private static isoTime(value: string | Date, field: string): string {
+        if (!(value instanceof Date)) return value;
+        if (Number.isNaN(value.getTime())) {
+            throw new ValidationError(`${field} is not a valid date and time`);
+        }
+        return value.toISOString();
     }
 
     /**
