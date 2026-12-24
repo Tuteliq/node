@@ -1,4 +1,4 @@
-import type { ContextInput } from './safety.js';
+import type { ContextInput, GroomingAgeAndContactFields, GroomingMessage } from './safety.js';
 
 // Re-export all types
 export * from './safety.js';
@@ -361,13 +361,18 @@ export interface BatchTextItem extends BatchItemBase {
     content: string;
 }
 
-export interface BatchGroomingItem extends BatchItemBase {
+/** A batch grooming message: the `GroomingMessage` fields the batch route reads. */
+export type BatchGroomingMessage = Pick<GroomingMessage, 'role' | 'content' | 'timestamp' | 'senderAge' | 'senderAgeSource'>;
+
+export interface BatchGroomingItem extends BatchItemBase, GroomingAgeAndContactFields {
     /** Grooming analysis type */
     type: 'grooming';
     /** Messages to analyze for grooming patterns */
-    messages: Array<{ role: string; content: string }>;
+    messages: BatchGroomingMessage[];
     /** Age of the child */
     childAge?: number;
+    /** Optional age of the non-minor participant, as on `detectGrooming`. */
+    participantAge?: number;
 }
 
 export interface BatchEmotionsItem extends BatchItemBase {

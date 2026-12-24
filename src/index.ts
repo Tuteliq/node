@@ -64,6 +64,8 @@ export type {
     DetectBullyingInput,
     BullyingResult,
     GroomingMessage,
+    AgeSource,
+    GroomingAgeAndContactFields,
     DetectGroomingInput,
     GroomingResult,
     DetectUnsafeInput,
@@ -409,3 +411,6 @@ export { ContentSeverity } from './constants.js';
 // Action helpers (v2.17.0). `recommended_action` is the routing key to branch
 // on; these are the runtime helpers for reading and combining it.
 export { isActionable, strongestAction, toRecommendedAction } from './types/safety.js';
+
+// The values `AgeSource` takes, for validating input at runtime.
+export { AGE_SOURCES } from './types/safety.js';

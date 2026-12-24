@@ -7,6 +7,7 @@ import {
     DetectBullyingInput,
     BullyingResult,
     DetectGroomingInput,
+    GroomingAgeAndContactFields,
     GroomingResult,
     DetectUnsafeInput,
     UnsafeResult,
@@ -33,6 +34,7 @@ import {
     BatchAnalyzeResult,
     BatchAnalysisType,
     BatchItem,
+    BatchGroomingMessage,
     BatchResultItem,
     // Account types
     AccountDeletionResult,
@@ -458,6 +460,42 @@ export class Tuteliq {
             ...(minorDisclosureCheck !== undefined && { minor_disclosure_check: minorDisclosureCheck }),
             ...(authorRole && { author_role: authorRole }),
         };
+    }
+
+    /**
+     * A grooming message's wire fields shared by `detectGrooming` and batch
+     * items. A `Date` time is sent as ISO 8601 in UTC.
+     */
+    private static groomingWireMessage(message: BatchGroomingMessage): Record<string, unknown> {
+        return {
+            sender_role: message.role,
+            text: message.content,
+            ...(message.senderAge !== undefined && { sender_age: message.senderAge }),
+            ...(message.senderAgeSource && { sender_age_source: message.senderAgeSource }),
+            ...(message.timestamp !== undefined && { timestamp: Tuteliq.isoTime(message.timestamp, 'timestamp') }),
+        };
+    }
+
+    /**
+     * The wire's age sources and first contact (`context.child_age_source`,
+     * `participant_age_source`, `first_contact_at`,
+     * `first_contact_elapsed_seconds`), each only when set.
+     */
+    private static groomingAgeAndContact(fields: GroomingAgeAndContactFields): Record<string, unknown> {
+        return {
+            ...(fields.childAgeSource && { child_age_source: fields.childAgeSource }),
+            ...(fields.participantAgeSource && { participant_age_source: fields.participantAgeSource }),
+            ...(fields.firstContactAt !== undefined && { first_contact_at: Tuteliq.isoTime(fields.firstContactAt, 'firstContactAt') }),
+            ...(fields.firstContactElapsedSeconds !== undefined && { first_contact_elapsed_seconds: fields.firstContactElapsedSeconds }),
+        };
+    }
+
+    private static isoTime(value: string | Date, field: string): string {
+        if (!(value instanceof Date)) return value;
+        if (Number.isNaN(value.getTime())) {
+            throw new ValidationError(`${field} is not a valid date and time`);
+        }
+        return value.toISOString();
     }
 
     /**
@@ -997,15 +1035,14 @@ export class Tuteliq {
             '/api/v1/safety/grooming',
             {
                 messages: input.messages.map(m => ({
-                    sender_role: m.role,
-                    text: m.content,
-                    ...(m.senderAge !== undefined && { sender_age: m.senderAge }),
+                    ...Tuteliq.groomingWireMessage(m),
                     ...(m.senderId && { sender_id: m.senderId }),
                     ...(m.media && { media: m.media }),
                 })),
                 context: {
                     child_age: input.childAge,
                     ...(input.participantAge !== undefined && { participant_age: input.participantAge }),
+                    ...Tuteliq.groomingAgeAndContact(input),
                     ...this.normalizeContext(input.context),
                 },
                 ...(input.external_id && { external_id: input.external_id }),
@@ -1633,12 +1670,11 @@ export class Tuteliq {
     private buildBatchItemData(item: BatchItem): Record<string, unknown> {
         if (item.type === 'grooming') {
             return {
-                messages: item.messages.map(m => ({
-                    sender_role: m.role,
-                    text: m.content,
-                })),
+                messages: item.messages.map(m => Tuteliq.groomingWireMessage(m)),
                 context: {
                     ...(item.childAge != null && { child_age: item.childAge }),
+                    ...(item.participantAge !== undefined && { participant_age: item.participantAge }),
+                    ...Tuteliq.groomingAgeAndContact(item),
                     ...this.normalizeContext(item.context),
                 },
             };

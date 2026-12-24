@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- How each age is known on `detectGrooming`: `childAgeSource`, `participantAgeSource` and, per message, `senderAgeSource`, each `'verified' | 'estimated' | 'self_declared' | 'unknown'` (the `AgeSource` type, values in `AGE_SOURCES`). Send a source only with its age.
+- When the participants first made contact on `detectGrooming`: `firstContactAt` (an ISO 8601 date and time with a time zone, or a `Date`) or `firstContactElapsedSeconds`, not both. Message `timestamp` is now sent when set (it was typed before but never sent), a `Date` as ISO 8601 in UTC; the API reads it only when a first contact is sent. A `Date` that is not a valid time throws a `ValidationError` naming the field.
+- Batch grooming items take the same fields, plus `participantAge` and per-message `senderAge`.
+
 ## [3.5.0] - 2026-12-22
 
 ### Added
