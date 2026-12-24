@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-24
+
 ### Added
 
 - How each age is known on `detectGrooming`: `childAgeSource`, `participantAgeSource` and, per message, `senderAgeSource`, each `'verified' | 'estimated' | 'self_declared' | 'unknown'` (the `AgeSource` type, values in `AGE_SOURCES`). Send a source only with its age.
