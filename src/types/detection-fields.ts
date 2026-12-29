@@ -172,6 +172,14 @@ export interface ResultAdjustments {
     detection_evasion_raised?: boolean;
     disclosure_cleared?: boolean;
     disclosure_cleared_reason?: string;
+    /**
+     * Only with `supportiveOutreach: true`: an urgent result about a harm that
+     * happens away from your platform, with nobody who does it in the
+     * conversation. `recommended_action` is then `supportive_outreach`; the
+     * severity is unchanged, so respond quickly.
+     */
+    harm_elsewhere?: boolean;
+    harm_elsewhere_reason?: string;
     disclosure_raised?: boolean;
     disclosure_raised_reason?: string;
     document_safekeeping_capped?: boolean;

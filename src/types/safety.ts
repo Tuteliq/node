@@ -28,8 +28,9 @@ export { Severity, GroomingRisk };
  * - `block` — withhold or limit the content
  * - `immediate_intervention` — crisis path
  * - `supportive_outreach`, only for a request that set `supportiveOutreach`:
- *   a disclosure of a harm happening now, in place of `flag_for_review`. A
- *   person should respond with support, not enforcement.
+ *   a disclosure of a harm happening now, in place of `flag_for_review`, or in
+ *   place of an urgent action when the harm happens away from your platform
+ *   (`harm_elsewhere`). A person should respond with support, not enforcement.
  *
  * Human-readable guidance lives in `action_detail`, never here.
  */
@@ -230,8 +231,10 @@ export interface SupportiveOutreachOption {
     /**
      * When true, a disclosure of a harm happening now (someone telling of it
      * and asking for help) comes back as `recommended_action:
-     * 'supportive_outreach'` instead of `flag_for_review`. Urgent actions are
-     * never changed. List those cases with `listIncidents({ lane: 'support' })`.
+     * 'supportive_outreach'` instead of `flag_for_review`. An urgent action is
+     * changed only when the harm happens away from your platform (at home, at
+     * school, on another named app): the result then carries `harm_elsewhere`
+     * and keeps its severity, so respond quickly. List those cases with `listIncidents({ lane: 'support' })`.
      */
     supportiveOutreach?: boolean;
 }

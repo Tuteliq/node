@@ -208,7 +208,7 @@ await tuteliq.detectBullying({ content: message.text, conversation_id: channel.i
 
 #### Supportive Outreach
 
-Set `supportiveOutreach: true` on `detectBullying`, the fraud and safety-extended detectors or `analyseMulti` to receive `recommended_action: 'supportive_outreach'` instead of `flag_for_review` when someone discloses a harm happening now and asks for help. A person should still respond, with support rather than enforcement; urgent actions are never changed. Without the option nothing changes. List these cases with `listIncidents({ lane: 'support' })`; the default `moderation` lane leaves them out.
+Set `supportiveOutreach: true` on `detectBullying`, the fraud and safety-extended detectors or `analyseMulti` to receive `recommended_action: 'supportive_outreach'` instead of `flag_for_review` when someone discloses a harm happening now and asks for help. A person should still respond, with support rather than enforcement. An urgent action is changed only when the harm happens away from your platform (at home, at school, on another named app): the result then carries `harm_elsewhere: true` and keeps its severity, so respond quickly. Send `context.platform` so an app named in the text can be told apart from yours. Without the option nothing changes. List these cases with `listIncidents({ lane: 'support' })`; the default `moderation` lane leaves them out.
 
 ```typescript
 const result = await tuteliq.detectCoerciveControl({ content, supportiveOutreach: true })
