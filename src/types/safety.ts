@@ -942,9 +942,13 @@ export interface AnalyzeInput extends TrackingFields, IdempotencyOption {
 export interface AnalyzeResult {
     /** Present when the request set `return_incident_ids`: the incidents it recorded, possibly none. */
     incident_ids?: string[];
-    /** Overall risk assessment */
+    /**
+     * The most severe `severity` among the sub-results that found something,
+     * never more severe than any of them; `safe` when none did. A sub-result
+     * without a `severity` counts by its `risk_score`.
+     */
     risk_level: 'safe' | 'low' | 'medium' | 'high' | 'critical';
-    /** Overall risk score (0-1) */
+    /** Overall risk score (0-1), highest from sub-results */
     risk_score: number;
     /** Overall confidence score (0-1), highest from sub-results */
     confidence: number;

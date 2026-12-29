@@ -33,11 +33,15 @@ export interface DeclaredSender {
     role?: ParticipantRole;
     /** The sender's age group, e.g. "8-10". */
     ageGroup?: string;
+    /** Accepted alias of `ageGroup`, the API's own name; `ageGroup` wins when both are set. */
+    age_group?: string;
 }
 
 /** A recipient of the text, declared by your platform (never inferred). */
 export interface DeclaredRecipient extends DeclaredSender {
     relationshipToSender?: ParticipantRelationship;
+    /** Accepted alias of `relationshipToSender`, the API's own name; `relationshipToSender` wins when both are set. */
+    relationship_to_sender?: ParticipantRelationship;
 }
 
 // =============================================================================

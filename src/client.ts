@@ -216,6 +216,10 @@ const MAX_NICKNAME_LENGTH = 64;    // Max display name length for detectNickname
 const ACTION_PLAN_AUDIENCES: readonly Audience[] = ['child', 'parent', 'platform'];
 const COUNTRY_CODE_PATTERN = /^[A-Za-z]{2}$/;  // ISO 3166-1 alpha-2
 
+type RiskLevel = AnalyzeResult['risk_level'];
+const RISK_LEVEL_RANK: Record<RiskLevel, number> = { safe: 0, low: 1, medium: 2, high: 3, critical: 4 };
+const SEVERITY_LEVELS: readonly string[] = ['low', 'medium', 'high', 'critical'];
+
 /**
  * Tuteliq - AI-powered child safety analysis
  *
@@ -499,13 +503,17 @@ export class Tuteliq {
     }
 
     /**
-     * Translate a declared participant to the wire's snake_case keys.
+     * Translate a declared participant to the wire's snake_case keys. The
+     * wire's own names are accepted too; the camelCase name wins when both
+     * are set.
      */
     private static toWireParticipant(participant: DeclaredRecipient): Record<string, unknown> {
+        const ageGroup = participant.ageGroup ?? participant.age_group;
+        const relationship = participant.relationshipToSender ?? participant.relationship_to_sender;
         return {
             ...(participant.role && { role: participant.role }),
-            ...(participant.ageGroup && { age_group: participant.ageGroup }),
-            ...(participant.relationshipToSender && { relationship_to_sender: participant.relationshipToSender }),
+            ...(ageGroup && { age_group: ageGroup }),
+            ...(relationship && { relationship_to_sender: relationship }),
         };
     }
 
@@ -514,8 +522,9 @@ export class Tuteliq {
      * the platform nor any other context key.
      */
     private static emotionsContext(context?: ContextInput): Record<string, unknown> | undefined {
-        if (!context || typeof context === 'string' || !context.ageGroup) return undefined;
-        return { age_group: context.ageGroup };
+        if (!context || typeof context === 'string') return undefined;
+        const ageGroup = context.ageGroup ?? (context as { age_group?: string }).age_group;
+        return ageGroup ? { age_group: ageGroup } : undefined;
     }
 
     /**
@@ -1199,12 +1208,12 @@ export class Tuteliq {
             }
         });
 
-        // Determine risk level
-        let risk_level: AnalyzeResult['risk_level'] = 'safe';
-        if (maxRiskScore >= 0.9) risk_level = 'critical';
-        else if (maxRiskScore >= 0.7) risk_level = 'high';
-        else if (maxRiskScore >= 0.5) risk_level = 'medium';
-        else if (maxRiskScore >= 0.3) risk_level = 'low';
+        // The most severe level a sub-result reported, never more: score
+        // bands alone turned a `high` scored 0.9 into `critical`.
+        const risk_level = Tuteliq.mostSevereLevel([
+            bullyingResult && Tuteliq.subResultLevel(bullyingResult.is_bullying === true, bullyingResult),
+            unsafeResult && Tuteliq.subResultLevel(unsafeResult.unsafe === true, unsafeResult),
+        ]);
 
         // Build summary
         const findings: string[] = [];
@@ -1245,6 +1254,38 @@ export class Tuteliq {
             ...(input.incident_moderation_enabled !== undefined && { incident_moderation_enabled: input.incident_moderation_enabled }),
             ...(input.return_incident_ids && { incident_ids: [...(bullyingResult?.incident_ids ?? []), ...(unsafeResult?.incident_ids ?? [])] }),
         };
+    }
+
+    /**
+     * A sub-result's own level for `analyze()`: its `severity`, or, when that
+     * is missing, the level its score falls in. `undefined` when it found
+     * nothing (no flag and no action stronger than `none`).
+     */
+    private static subResultLevel(
+        flagged: boolean,
+        result: { severity?: string; risk_score: number; recommended_action?: string },
+    ): RiskLevel | undefined {
+        if (!flagged && strongestAction([result.recommended_action]) === 'none') return undefined;
+        return result.severity && SEVERITY_LEVELS.includes(result.severity)
+            ? result.severity as RiskLevel
+            : Tuteliq.scoreLevel(result.risk_score);
+    }
+
+    /** The level a score falls in, at least `low`: only for a sub-result that found something. */
+    private static scoreLevel(score: number): RiskLevel {
+        if (score >= 0.9) return 'critical';
+        if (score >= 0.7) return 'high';
+        if (score >= 0.5) return 'medium';
+        return 'low';
+    }
+
+    /** The most severe of the given levels, `safe` when there are none. */
+    private static mostSevereLevel(levels: Array<RiskLevel | undefined>): RiskLevel {
+        let best: RiskLevel = 'safe';
+        for (const level of levels) {
+            if (level && RISK_LEVEL_RANK[level] > RISK_LEVEL_RANK[best]) best = level;
+        }
+        return best;
     }
 
     // =========================================================================

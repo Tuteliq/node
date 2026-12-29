@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-29
+
+### Fixed
+
+- `analyze()` `risk_level` is now the most severe `severity` its sub-results returned, never more severe than any of them, and `safe` when none found anything. It was derived from `risk_score` alone, so a `high` result scored 0.9 came back `critical`. A sub-result without a `severity` counts by its score, at least `low`. `risk_score` and `recommended_action` are unchanged.
+- A declared `sender` or recipient given the API's own names, `age_group` and `relationship_to_sender`, sends them again. They were dropped without an error, so a declared relationship never reached the API. Both spellings are accepted; the camelCase name wins when both are set. `analyzeEmotions` also reads a context `age_group`.
+
 ## [3.6.0] - 2026-12-24
 
 ### Added
