@@ -45,6 +45,8 @@ export type { ErrorMeta, SubscriptionErrorDetails, VerificationLimitDetails } fr
 
 // Webhook signature verification
 export { verifyWebhookSignature } from './webhooks.js';
+export { SDK_VERSION } from './sdkVersion.js';
+export type { SdkUpdate, SdkUpdateLevel } from './sdkVersion.js';
 export type { VerifyWebhookSignatureOptions } from './webhooks.js';
 
 // Type exports

@@ -1,3 +1,4 @@
+import { SDK_HEADER, SDK_HEADER_VALUE, readSdkUpdate, warnSdkUpdateOnce, type SdkUpdate } from './sdkVersion.js';
 import {
     TuteliqOptions,
     Usage,
@@ -324,6 +325,9 @@ export class Tuteliq {
     private _lastRequestId: string | null = null;
     private _lastLatencyMs: number | null = null;
     private _usageWarning: string | null = null;
+    private _sdkUpdate: SdkUpdate | null = null;
+    private readonly sdkUpdateNotice: 'warn' | 'silent';
+    private readonly onSdkUpdate?: (update: SdkUpdate) => void;
 
     /**
      * Create a new Tuteliq client
@@ -355,6 +359,8 @@ export class Tuteliq {
         this.timeout = options.timeout ?? DEFAULT_TIMEOUT;
         this.retries = options.retries ?? DEFAULT_RETRIES;
         this.retryDelay = options.retryDelay ?? DEFAULT_RETRY_DELAY;
+        this.sdkUpdateNotice = options.sdkUpdateNotice ?? 'warn';
+        this.onSdkUpdate = options.onSdkUpdate;
 
         // Validate configuration
         if (this.timeout < 1000 || this.timeout > 120000) {
@@ -370,6 +376,27 @@ export class Tuteliq {
      */
     get usage(): Usage | null {
         return this._usage;
+    }
+
+    /**
+     * A newer SDK release the API reported on the last response that named one,
+     * or null. `recommended` means the installed version has a defect a newer
+     * release fixes.
+     */
+    get sdkUpdate(): SdkUpdate | null {
+        return this._sdkUpdate;
+    }
+
+    /** Record an update the API reported; tell the developer and the callback. Never throws. */
+    private noteSdkUpdate(response: Response): void {
+        const update = readSdkUpdate(response.headers);
+        if (!update) return;
+        const first = this._sdkUpdate === null;
+        this._sdkUpdate = update;
+        if (this.sdkUpdateNotice === 'warn') warnSdkUpdateOnce(update);
+        if (first && this.onSdkUpdate) {
+            try { this.onSdkUpdate(update); } catch { /* a notice must never fail a request */ }
+        }
     }
 
     /**
@@ -674,6 +701,7 @@ export class Tuteliq {
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${this.apiKey}`,
+                    [SDK_HEADER]: SDK_HEADER_VALUE,
                     ...headers,
                 },
                 body: body ? JSON.stringify(body) : undefined,
@@ -685,6 +713,7 @@ export class Tuteliq {
 
             // Extract metadata from headers
             this._lastRequestId = response.headers.get('x-request-id');
+            this.noteSdkUpdate(response);
 
             // Monthly usage headers (X-Monthly-*)
             const monthlyLimit = response.headers.get('x-monthly-limit');
@@ -868,6 +897,7 @@ export class Tuteliq {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${this.apiKey}`,
+                    [SDK_HEADER]: SDK_HEADER_VALUE,
                     ...headers,
                 },
                 body: formData,
@@ -879,6 +909,7 @@ export class Tuteliq {
 
             // Extract metadata from headers
             this._lastRequestId = response.headers.get('x-request-id');
+            this.noteSdkUpdate(response);
 
             const monthlyLimit = response.headers.get('x-monthly-limit');
             const monthlyUsed = response.headers.get('x-monthly-used');

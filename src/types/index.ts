@@ -106,6 +106,13 @@ export interface TuteliqOptions {
     retries?: number;
     /** Initial retry delay in milliseconds (defaults to 1000) */
     retryDelay?: number;
+    /**
+     * `warn` (default) prints one console warning per process when the API reports
+     * a newer SDK release; `silent` prints nothing. `client.sdkUpdate` is set either way.
+     */
+    sdkUpdateNotice?: 'warn' | 'silent';
+    /** Called once per client when the API first reports a newer SDK release. */
+    onSdkUpdate?: (update: import('../sdkVersion.js').SdkUpdate) => void;
 }
 
 export interface Usage {
