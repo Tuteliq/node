@@ -5,11 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.7.1] - 2026-12-29
 
 ### Added
 
 - `harm_elsewhere` and `harm_elsewhere_reason` on detection results. With `supportiveOutreach: true`, an urgent result about a harm that happens away from your platform comes back as `supportive_outreach` with these fields set and its severity unchanged. Nothing changes without the option.
+
+### Fixed
+
+- `analyze()` accepts `supportiveOutreach` and sends it to the bullying detection. It was not on `AnalyzeInput` and never reached the API, so a caller using `analyze()` could not opt in. The unsafe detection does not offer the option, so it is not sent there.
 
 ## [3.7.0] - 2026-12-29
 

@@ -3,7 +3,7 @@
  * so the API can say when a newer release is available or recommended.
  * A test pins it to package.json.
  */
-export const SDK_VERSION = '3.7.0';
+export const SDK_VERSION = '3.7.1';
 
 export const SDK_HEADER = 'X-Tuteliq-SDK';
 export const SDK_HEADER_VALUE = `node/${SDK_VERSION}`;
