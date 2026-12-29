@@ -281,9 +281,50 @@ function toBase64(image: Buffer | Uint8Array | string): string {
     return Buffer.from(image.buffer, image.byteOffset, image.byteLength).toString('base64');
 }
 
-/** Blob for an upload, typed from the filename so the API accepts it. */
+/** True when `bytes` holds `ascii` at `offset`. */
+function holds(bytes: Uint8Array, offset: number, ascii: string): boolean {
+    if (bytes.length < offset + ascii.length) return false;
+    for (let i = 0; i < ascii.length; i++) if (bytes[offset + i] !== ascii.charCodeAt(i)) return false;
+    return true;
+}
+
+/**
+ * MIME type for an upload, read from its first bytes: the file signature of
+ * each type the upload methods accept. For a filename with no extension we
+ * know (`upload`, `photo`), which would otherwise go out untyped and be
+ * refused. Undefined when the bytes match none of them.
+ */
+export function mimeTypeForBytes(bytes: Uint8Array): string | undefined {
+    if (holds(bytes, 0, '\x89PNG\r\n\x1a\n')) return 'image/png';
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+    if (holds(bytes, 0, 'GIF87a') || holds(bytes, 0, 'GIF89a')) return 'image/gif';
+    if (holds(bytes, 0, 'RIFF')) {
+        if (holds(bytes, 8, 'WEBP')) return 'image/webp';
+        if (holds(bytes, 8, 'WAVE')) return 'audio/wav';
+        if (holds(bytes, 8, 'AVI ')) return 'video/x-msvideo';
+        return undefined;
+    }
+    if (holds(bytes, 0, '%PDF-')) return 'application/pdf';
+    if (holds(bytes, 0, 'ID3')) return 'audio/mpeg';
+    // An MPEG audio frame starts with 11 set bits (a JPEG's 0xFF 0xD8 does not).
+    if (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return 'audio/mpeg';
+    if (holds(bytes, 0, 'OggS')) return 'audio/ogg';
+    if (holds(bytes, 0, 'fLaC')) return 'audio/flac';
+    if (holds(bytes, 4, 'ftyp')) {
+        if (holds(bytes, 8, 'qt  ')) return 'video/quicktime';
+        if (holds(bytes, 8, 'M4A ')) return 'audio/m4a';
+        return 'video/mp4';
+    }
+    if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return 'video/webm';
+    return undefined;
+}
+
+/**
+ * Blob for an upload, typed so the API accepts it: from the filename's
+ * extension, or from the bytes when the extension says nothing.
+ */
 function typedBlob(file: Buffer, filename: string): Blob {
-    const type = mimeTypeForFilename(filename);
+    const type = mimeTypeForFilename(filename) ?? mimeTypeForBytes(file);
     return new Blob([file as unknown as BlobPart], type ? { type } : undefined);
 }
 

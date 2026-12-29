@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `harm_elsewhere` and `harm_elsewhere_reason` on detection results. With `supportiveOutreach: true`, an urgent result about a harm that happens away from your platform comes back as `supportive_outreach` with these fields set and its severity unchanged. Nothing changes without the option.
+- `mimeTypeForBytes`, the content type the upload methods read from a file's first bytes.
+
+### Fixed
+
+- A `Buffer` upload whose filename has no extension the SDK knows (`upload`, `photo`) is now typed from its bytes, so it is no longer sent as `application/octet-stream` and refused. A known extension still decides. Applies to every upload method: `analyzeImage`, `analyzeVoice`, `analyzeVideo`, `analyzeDocument`, `detectSyntheticImage`, `detectSyntheticAudio` and `detectSyntheticVideo` (#83).
 
 ## [3.7.0] - 2026-12-29
 
