@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.7.1] - 2026-12-29
 
 ### Added
 
@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A `Buffer` upload whose filename has no extension the SDK knows (`upload`, `photo`) is now typed from its bytes, so it is no longer sent as `application/octet-stream` and refused. A known extension still decides. Applies to every upload method: `analyzeImage`, `analyzeVoice`, `analyzeVideo`, `analyzeDocument`, `detectSyntheticImage`, `detectSyntheticAudio` and `detectSyntheticVideo` (#83).
+
+### Fixed
+
+- `analyze()` accepts `supportiveOutreach` and sends it to the bullying detection. It was not on `AnalyzeInput` and never reached the API, so a caller using `analyze()` could not opt in. The unsafe detection does not offer the option, so it is not sent there.
 
 ## [3.7.0] - 2026-12-29
 

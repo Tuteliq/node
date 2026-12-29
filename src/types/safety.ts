@@ -901,7 +901,11 @@ export interface UnsafeResult extends TextDetectionFields, ExtractionFields {
 // Quick Analysis (Combined)
 // =============================================================================
 
-export interface AnalyzeInput extends TrackingFields, IdempotencyOption {
+/**
+ * `supportiveOutreach` is forwarded to the bullying detection, as on
+ * `detectBullying` directly. The unsafe detection does not offer it.
+ */
+export interface AnalyzeInput extends TrackingFields, IdempotencyOption, SupportiveOutreachOption {
     /** The content to analyze */
     content: string;
     /** Context for better analysis */

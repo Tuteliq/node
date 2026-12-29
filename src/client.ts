@@ -1239,6 +1239,7 @@ export class Tuteliq {
                 // but never reached the detectors it fans out to.
                 flagProfanity: input.flagProfanity,
                 flagRiskTerms: input.flagRiskTerms,
+                supportiveOutreach: input.supportiveOutreach,
                 idempotencyKey: input.idempotencyKey,
             }));
         }
