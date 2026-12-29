@@ -131,6 +131,19 @@ const tuteliq = new Tuteliq('your-api-key', {
 })
 ```
 
+#### SDK update notice
+
+The SDK sends its version with each request. When the API reports a newer release, the SDK prints one `console.warn` per process with the installed and latest versions. `recommended` means your version has a defect a newer release fixes; `available` means a newer release exists.
+
+```typescript
+const tuteliq = new Tuteliq('your-api-key', {
+  sdkUpdateNotice: 'silent',                    // no console warning (default: 'warn')
+  onSdkUpdate: (u) => myLogger.info(u),         // { current, latest, level }, once per client
+})
+
+tuteliq.sdkUpdate // the last notice, or null
+```
+
 ---
 
 ### Common Parameters

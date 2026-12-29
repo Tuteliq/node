@@ -7,7 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.6.1] - 2026-12-29
+## [3.7.0] - 2026-12-29
+
+This release includes the fixes listed under 3.6.1, which was not published on its own.
+
+### Added
+
+- The SDK names its version on every request (`X-Tuteliq-SDK: node/<version>`). When the API reports a newer release, the SDK warns once per process with `console.warn`, naming the installed and latest versions and linking this changelog. `recommended` means the installed version has a defect a newer release fixes; `available` means a newer release exists. Read it as `client.sdkUpdate`, get it through the `onSdkUpdate` option, or turn the console warning off with `sdkUpdateNotice: 'silent'`. Nothing changes when the API sends no notice.
+- `SDK_VERSION`, `SdkUpdate` and `SdkUpdateLevel` exports.
+
+### Changed
+
+- **`analyze()` `risk_level` can be lower than before for the same response.** It now follows the sub-results' own `severity` (see 3.6.1 below), so a `high` result with a `risk_score` of 0.9 reads `high`, where it used to read `critical`. If you act on `risk_level` (for example, suspend on `critical`), you will see fewer `critical` results. To decide what to do, read `recommended_action`, which is unchanged.
+
+## [3.6.1] - 2026-12-29 (not published; included in 3.7.0)
 
 ### Fixed
 
