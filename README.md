@@ -314,8 +314,8 @@ const result = await tuteliq.analyze({
   include: ['bullying', 'unsafe']  // Select which checks to run
 })
 
-console.log(result.risk_level)       // 'safe' | 'low' | 'medium' | 'high' | 'critical'
-console.log(result.risk_score)       // 0.0 - 1.0
+console.log(result.risk_level)       // 'safe' | 'low' | 'medium' | 'high' | 'critical': the most severe sub-result's severity
+console.log(result.risk_score)       // 0.0 - 1.0: the highest sub-result score
 console.log(result.summary)          // "Bullying detected (medium). Unsafe content: self_harm"
 console.log(result.bullying)         // Full bullying result (if included)
 console.log(result.unsafe)           // Full unsafe result (if included)
@@ -492,7 +492,7 @@ if (!result.reading_complete) {
 
 #### Declaring the setting and participants
 
-Every text detector accepts the setting the text was written in and the people in the conversation, as your platform knows them. The SDK translates these to the API's field names.
+Every text detector accepts the setting the text was written in and the people in the conversation, as your platform knows them. The SDK translates these to the API's field names, and also accepts the API's own names (`age_group`, `relationship_to_sender`) on a participant.
 
 ```typescript
 const result = await tuteliq.detectBullying({
