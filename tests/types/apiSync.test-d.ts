@@ -54,6 +54,8 @@ describe('API sync (#86)', () => {
         expectTypeOf<DistressSignalsResult['everyday_hyperbole_capped']>().toEqualTypeOf<boolean | undefined>();
         expectTypeOf<SocialEngineeringResult['hardship_appeal_raised']>().toEqualTypeOf<boolean | undefined>();
         expectTypeOf<SocialEngineeringResult['disclosure_raised']>().toEqualTypeOf<boolean | undefined>();
+        expectTypeOf<BullyingResult['harm_elsewhere']>().toEqualTypeOf<boolean | undefined>();
+        expectTypeOf<SocialEngineeringResult['harm_elsewhere_reason']>().toEqualTypeOf<string | undefined>();
         expectTypeOf<UnsafeResult['talking_about_capped_steps']>().toEqualTypeOf<string[] | undefined>();
     });
 
